@@ -2,7 +2,7 @@
 
 エイムも反射神経もいらない。予約して、同時に動く。読み合いで殴り合うネオン・ロボット対戦。
 
-▶ **遊ぶ:** https://riubekubecktor.github.io/neon-phantom/
+▶ **遊ぶ:** https://rubkbktr.github.io/neon-phantom/
 
 - ブラウザだけで動く（インストール不要・アカウント不要）
 - CPU対戦：EASY / NORMAL / HARD
