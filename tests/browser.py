@@ -26,6 +26,28 @@ def cell(page, x, y):
     return (rect["x"]+(x+.5)*size, rect["y"]+rect["height"]-(6.5-y)*size)
 
 
+def check_starters(page):
+    starters=page.locator('#cStarters button')
+    assert starters.count()==4
+    for i,hit in enumerate(['34','26','15','28']):
+        starters.nth(i).click()
+        assert page.locator('#pvDmgN').text_content()==hit
+        assert page.evaluate("""() => {
+            const w=WEAPONS[CFG.weapon], card=document.querySelector('#cWeapons .sel');
+            return card.dataset.k===CFG.weapon &&
+              card.querySelector('.cm').textContent.includes('DMG '+document.querySelector('#pvDmgN').textContent) &&
+              !document.querySelector('#cWeapons').textContent.includes('{') &&
+              !Array.from(document.querySelectorAll('#cFrames .cp')).some(el=>el.scrollHeight>el.clientHeight+1);
+        }""")
+    starters.nth(1).click()
+    page.locator('#bStart').click()
+    assert page.evaluate("expectedDmg()===26 && S.units[0].maxHp===170")
+    page.evaluate("toSetup()")
+    starters.nth(0).click()
+    page.close()
+    print('Starter cards, descriptions and HEAVY damage passed')
+
+
 def cpu(page):
     page.locator('#bClock').click()
     page.locator('#bSound').click()
@@ -42,7 +64,7 @@ def cpu(page):
     assert page.evaluate("S.units[1].name") == expected
     assert page.evaluate("UI.deadline===0")
     page.keyboard.press("1")
-    assert page.evaluate("expectedDmg()===41 && UI.plan.length===1")
+    assert page.evaluate("expectedDmg()===48 && UI.plan.length===1")
     page.keyboard.press("z")
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Space")
@@ -81,12 +103,12 @@ def cpu(page):
     page.keyboard.press('r')
     page.keyboard.press('u')
     page.keyboard.press('1')
-    assert page.evaluate("expectedDmg()===30")
+    assert page.evaluate("expectedDmg()===29")
     page.keyboard.press('u')
-    assert page.evaluate("expectedDmg()===20 && !skillState(0).ok")
+    assert page.evaluate("expectedDmg()===19 && !skillState(0).ok")
     page.keyboard.press('ArrowUp')
     page.keyboard.press('Space')
-    assert page.evaluate("UI.plan.at(-1).d===1 && expectedDmg()===24")
+    assert page.evaluate("UI.plan.at(-1).d===1 && expectedDmg()===23")
     page.locator('#chips button').first.click()
     assert page.evaluate("UI.actor==='b' && UI.plan.length===0")
     page.evaluate("toSetup(); CFG={frame:'ASSAULT',skills:['BLINK'],weapon:'BOLT_RIFLE',ult:'OVERDRIVE'}; RIVAL={...CFG, name:'TEST'}; startBattle(); SPEED=25; S.units[1].hp=2; aiPlan=()=>[]")
@@ -95,7 +117,7 @@ def cpu(page):
     page.keyboard.press('Enter')
     page.locator('#result').wait_for(timeout=5000)
     assert page.locator('#rT').inner_text() == 'VICTORY'
-    assert page.evaluate("validReplay({...LAST_REPLAY,v:7}) && !validReplay({...LAST_REPLAY,t:[[]]})")
+    assert page.evaluate("LAST_REPLAY.v===9 && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
     page.locator('#bWatch').click()
     page.locator('#rbExit').click()
     page.locator('#bStart').click()
@@ -182,6 +204,7 @@ if __name__ == '__main__':
             page.goto(url)
             return page
 
+        check_starters(load(browser.new_context(viewport=dict(width=360,height=740),is_mobile=True,has_touch=True)))
         cpu(load(browser.new_context()))
         touch(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
         tabs=browser.new_context()

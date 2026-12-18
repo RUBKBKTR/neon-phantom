@@ -10,7 +10,7 @@ const rules = new Function('assert', [
   part('function simPlan()', 'function threatNow'),
   part('function randomCfg()', 'function cpuLevel()'),
   part('function encAct(', 'function recTurn('),
-  edgeCases.toString(), testRules.toString(), 'edgeCases();testRules()'
+  edgeCases.toString(), balanceCases.toString(), testRules.toString(), 'edgeCases();balanceCases();testRules()'
 ].join('\n'));
 rules(assert);
 
@@ -108,4 +108,93 @@ function edgeCases(){
     assert.equal(simulate(false),simulate(true));
   }
   console.log('Range, cooldown, MIRAGE, OVERDRIVE, evasion, collision and area checks passed');
+}
+
+function balanceCases(){
+  const tank={frame:'HEAVY',weapon:'PILE_BNKR',skills:['HOOK','ANCHOR'],ult:'GIGA_CANNON'};
+  const ghost={frame:'GHOST',weapon:'RESONANCE',skills:['BACKSTEP','REWIND'],ult:'PHANTOM_MIRAGE'};
+  const eng={frame:'ENGINEER',weapon:'VOID_SPIKE',skills:['REPAIR','MINE'],ult:'ORBITAL_STRIKE'};
+  const setup=(a=tank,b=ghost,replayVersion=9)=>{
+    newMatch(44,a,b,{replayVersion});
+    S.map.forEach(row=>row.fill(0));
+    Object.assign(S.units[1],{x:2,y:6});
+    return S.units;
+  };
+  const shot=()=>({side:0,atk:true});
+  for(const hp of [19,20]){
+    const [u]=setup();
+    u.hp=hp;
+    dealDamage(u,35,{side:1});
+    assert.equal(u.hp,hp===20?1:0,'GUTS threshold');
+    if(u.hp){
+      healUnit(u,30);
+      dealDamage(u,32,{side:1});
+      assert.equal(u.hp,0,'GUTS is single use');
+    }
+  }
+  const [heavy,runner]=setup();
+  heavy.iron=true;
+  dealDamage(heavy,35,{side:1,atk:true});
+  assert.equal(heavy.hp,170);
+  assert.equal(runner.hp,145-18);
+  assert.equal(weaponInfo(weaponFor(heavy),heavy.frame).hit,26);
+  runner.moveDist=1;
+  assert.equal(dealDamage(runner,20,shot()),20);
+  runner.moveDist=2;
+  assert.equal(dealDamage(runner,10,{side:0}),10,'terrain bypasses guard');
+  assert.equal(dealDamage(runner,20,shot()),8);
+  assert.equal(dealDamage(runner,20,shot()),20);
+  endTurn();startTurn();
+  assert.ok(!runner.guardUsed&&runner.moveDist===0);
+  const [engineer,target]=setup(eng,ghost);
+  engineer.hp=80;
+  doSkill(engineer,{slot:0,key:'REPAIR'});
+  assert.equal(engineer.hp,110);
+  doAttack(engineer,{rx:2,ry:0});
+  endTurn();startTurn();
+  assert.equal(engineer.skills[0].cd,5);
+  assert.equal(target.hp,145-34);
+  onEnter(target);
+  assert.equal(target.hp,145-34-10);
+  endTurn();startTurn();
+  assert.equal(engineer.skills[0].cd,3);
+  for(const version of [7,8]){
+    const [u,v]=setup(eng,tank,version);
+    assert.equal(weaponFor(u).ap,3);
+    u.hp=80;doSkill(u,{slot:0,key:'REPAIR'});
+    assert.equal(u.hp,115);
+    doAttack(u,{rx:2,ry:0});
+    endTurn();startTurn();
+    assert.equal(u.skills[0].cd,6);
+    assert.equal(v.hp,175-40);
+    v.hp=1;dealDamage(v,20,shot());
+    assert.ok(v.alive&&v.gutsUsed,'old GUTS rule');
+  }
+  // DASH ends on the defender. Both clients must move BACKSTEP along the dash.
+  const dash={...eng,weapon:'VORTEX_DASH'};
+  const plans=[[{type:'attack',rx:2,ry:0}],[{type:'skill',key:'BACKSTEP',slot:0}]];
+  for(const mirror of [false,true]){
+    newMatch(44,mirror?ghost:dash,mirror?dash:ghost,{mirror});
+    S.map.forEach(row=>row.fill(0));
+    const t=S.units[1-S.hostSide];
+    Object.assign(t,{x:mirror?4:2,y:mirror?0:6});
+    for(const _ of runTurn(mirror?plans.map(mirrorPlan).reverse():plans)){}
+    assert.equal(t.hp,t.maxHp);
+    assert.equal(t.x,3);
+  }
+  // A HOOK into an unobstructed lane should be followed by an attack.
+  const orig=Math.random;
+  try{
+    Math.random=mulberry32(10);
+    const [,enemy]=setup(tank,eng);
+    enemy.x=4;
+    const plan=aiPlan(0,{level:'NORMAL'});
+    const pull=plan.findIndex(a=>a.key==='HOOK');
+    assert.ok(pull>=0&&plan[pull+1]?.type==='attack');
+    S.mines=[{owner:1,x:1,y:6}];
+    const before=stateHash();
+    assert.equal(aiScenario(0).board.mines.length,0);
+    assert.equal(stateHash(),before);
+  }finally{Math.random=orig;}
+  console.log('Frame passives, SPIKE, v7/v8, DASH vs BACKSTEP and CPU checks passed');
 }

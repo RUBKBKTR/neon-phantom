@@ -1089,7 +1089,13 @@ header.title{position:relative}
     <ul>
       <li>盤面の<b style="color:#ff2a8a">赤い斜線</b>は、相手がこのターン攻撃を届かせられるマス（<b>T</b>キー / ⚠ボタンで切替）。予約後の位置が入っていると <b>DANGER</b> と出る。</li>
       <li>照準中は<b>直撃ダメージ（相手の防御前）</b>（MOMENTUM・OVERCLOCKなど込み）がヒント欄に出る。</li>
-      <li>CPUの強さは EASY / NORMAL / HARD。HARD は攻撃したあと危険範囲から逃げる。</li>
+      <li>CPUの強さは EASY / NORMAL / HARD。射撃後は間合いを取り、HARD は複数の行動候補を試算して選ぶ。</li>
+    </ul>
+    <h4>機体の特性</h4>
+    <ul>
+      <li><b>ASSAULT</b> はターン開始時にHP40%以下ならBIT+2。<b>ENGINEER</b> はスキルのCDが使ったターンに1、その後は毎ターン2減る。</li>
+      <li><b>HEAVY</b> は被弾直前にHP20以上あれば、致死ダメージを一度だけHP1で耐える。武器威力は通常の80%。武器カードと照準には補正後の値を表示。</li>
+      <li><b>GHOST</b> は毎ターン移動1マスごとに武器威力+4（最大+16、SPIKEを除く）。本体が2マス移動すると、そのターン中に相手から受ける武器の直撃を1回だけ12軽減。転移・吹き飛ばしは移動に含めない。</li>
     </ul>
     <h4>ULTIMATE（大技）</h4>
     <ul>
@@ -1097,7 +1103,7 @@ header.title{position:relative}
       <li>ゲージは毎ターン溜まり、<b>だいたい6ターン目</b>に満タン。<b>被ダメージが多いほど早く</b>溜まる。満タンかどうかはお互いに見える。<b>1試合1回</b>。</li>
       <li>予約はBIT消費0の1手。<b>U</b>キーか ULT ボタン。</li>
       <li>ASSAULT：COUNTER（受けたダメージ×2を返す・上限なし）／OVERDRIVE（BIT+4・移動+3、次ターンBIT5）</li>
-      <li>HEAVY：IRON WALL（ダメージを全部跳ね返す）／CANNON（縦横一列60、撃ったターンは移動不可）</li>
+      <li>HEAVY：IRON WALL（相手からのダメージを無効化し半分を返す）／CANNON（縦横一列60、撃ったターンは移動不可）</li>
       <li>GHOST：MIRAGE（分身を出して本体と別々に行動。BITは各自-2、スキルCDは共有。分身はダメージで消える）／HUNT（その場に留まると80）</li>
       <li>ENGINEER：HACK（相手の予約を見てから組み直す）／STRIKE（次ターン終わりに5×5へ60）</li>
     </ul>
@@ -1176,34 +1182,52 @@ function mixHex(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16)
 
 /* ───────────── data ───────────── */
 const FRAMES={
-  ASSAULT: {name:'ASSAULT', hp:150,ap:8,mv:5,passive:'ADRENALINE',pdesc:'HP40%以下の間、毎ターンBIT+2',role:'バランス型アタッカー'},
-  HEAVY:   {name:'HEAVY',   hp:175,ap:8,mv:3,passive:'GUTS',      pdesc:'致死ダメージを一度だけHP1で耐える',role:'重装甲タンク'},
-  GHOST:   {name:'GHOST',   hp:135,ap:8,mv:8,passive:'MOMENTUM',  pdesc:'そのターンの移動1マスごとに攻撃ダメ+4（最大+16）',role:'高機動ストライカー'},
-  ENGINEER:{name:'ENGINEER',hp:165, ap:8,mv:4,passive:'QUICK LOAD',pdesc:'ターン終了時のスキルCD解消が2倍(-2)',role:'スキル特化サポート'},
+  ASSAULT: {name:'ASSAULT', hp:160,ap:8,mv:5,passive:'ADRENALINE',pdesc:'HP40%以下の間、毎ターンBIT+2',role:'バランス型アタッカー'},
+  HEAVY:   {name:'HEAVY',   hp:170,ap:8,mv:3,passive:'GUTS',      pdesc:'HP20以上で一度だけ致死ダメージをHP1で耐える。武器威力−20%',role:'重装甲タンク'},
+  GHOST:   {name:'GHOST',   hp:145,ap:8,mv:8,passive:'MOMENTUM',  pdesc:'移動ごとに威力+4（最大+16）。2マス移動後、直撃を1回だけ12軽減',role:'高機動ストライカー'},
+  ENGINEER:{name:'ENGINEER',hp:165, ap:8,mv:4,passive:'QUICK LOAD',pdesc:'スキルのCDが使用ターンに1、その後は毎ターン2減る',role:'スキル特化サポート'},
 };
 /* tgt: adj=8 adjacent · line/lineS=8-dir line stopped by walls (X-RAY → ray) · ray=8-dir line through walls · throw=diamond · lob=diamond, min 2 · lob3=diamond, min 3 · dash=line */
 const WEAPONS={
-  NEON_BLADE: {name:'BLADE', ap:3,dmg:30,range:1, kind:'sweep',arc:1,tgt:'adj',  color:'#00f0ff',cat:'近接',rtag:'前方3マス', desc:'前方横3マスをまとめて薙ぎ払う。扱いやすい近接の基本形'},
-  TWIN_TRIG:  {name:'TRIG',  ap:2,dmg:20,range:3, kind:'shot',       tgt:'line', color:'#ffe14d',cat:'射撃',rtag:'直線3',   desc:'低コストの牽制射撃。最初に当たった相手に命中',ranged:true},
-  BOLT_RIFLE: {name:'RIFLE', ap:5,dmg:34,range:99,kind:'beam',       tgt:'ray',  color:'#ff9a2a',cat:'射撃',rtag:'直線∞・壁貫通',  desc:'壁も機体も貫く狙撃ビーム。直線上すべてに命中',ranged:true},
-  VOID_SPIKE: {name:'SPIKE', ap:3,dmg:40,range:4, kind:'spike',      tgt:'throw',color:'#b04dff',cat:'特殊',rtag:'投擲4・次ターン起爆',  desc:'設置→次ターン開始時に3×3へ40→以後2ターン、踏むと14'},
-  CLUSTER_B:  {name:'CLUSTER', ap:3,dmg:26,range:3, kind:'cluster',    tgt:'throw',color:'#ff5a1f',cat:'特殊',rtag:'投擲3・十字・即着弾',  desc:'その手のうちに着弾する唯一の投擲。中心26＋上下左右4マスに20'},
+  NEON_BLADE: {name:'BLADE', ap:3,dmg:34,range:1, kind:'sweep',arc:1,tgt:'adj',  color:'#00f0ff',cat:'近接',rtag:'前方3マス', desc:'前方横3マスをまとめて薙ぎ払う。扱いやすい近接の基本形'},
+  TWIN_TRIG:  {name:'TRIG',  ap:2,dmg:19,range:3, kind:'shot',       tgt:'line', color:'#ffe14d',cat:'射撃',rtag:'直線3',   desc:'低コストの牽制射撃。最初に当たった相手に命中',ranged:true},
+  BOLT_RIFLE: {name:'RIFLE', ap:5,dmg:40,range:99,kind:'beam',       tgt:'ray',  color:'#ff9a2a',cat:'射撃',rtag:'直線∞・壁貫通',  desc:'壁も機体も貫く狙撃ビーム。直線上すべてに命中',ranged:true},
+  VOID_SPIKE: {name:'SPIKE', ap:4,dmg:34,range:4, kind:'spike',      tgt:'throw',color:'#b04dff',cat:'特殊',rtag:'投擲4・次ターン起爆',  desc:'次ターン開始に3×3で起爆。以後2ターン、踏むと{tick}。移動ボーナスなし'},
+  CLUSTER_B:  {name:'CLUSTER', ap:3,dmg:25,range:3, kind:'cluster',    tgt:'throw',color:'#ff5a1f',cat:'特殊',rtag:'投擲3・十字・即着弾',  desc:'即着弾する爆弾。中心{hit}、上下左右4マスに{ring}'},
   PILE_BNKR:  {name:'BNKR',  ap:4,dmg:32,range:1, kind:'pile',       tgt:'adj',  color:'#e6f0ff',cat:'近接',rtag:'隣接1・吹き飛ばし',   desc:'2マス吹き飛ばす。壁に激突で+15＆スタン'},
-  VORTEX_DASH:{name:'DASH',ap:5,dmg:22,range:3, kind:'dash',       tgt:'dash', color:'#2dffd0',cat:'特殊',rtag:'突進3・8方向',   desc:'突進攻撃。衝突優先権で相手を弾き飛ばして移動完了'},
-  BLOOD_SCY:  {name:'SCY',  ap:4,dmg:26,range:1, kind:'sweep',arc:2,tgt:'adj',  color:'#ff2a5a',cat:'近接',rtag:'前方半円5・吸収', desc:'前方半円5マス。与えたダメージの40%を回復'},
-  RESONANCE:  {name:'RESONANCE',  ap:3,dmg:15,range:99,kind:'reso',       tgt:'ray',  color:'#c77dff',cat:'射撃',rtag:'直線∞・壁透過',  desc:'壁を透過する共振波。壁に隣接する相手には倍の30',ranged:true},
-  IMP_KNUCKLE:{name:'KNUCKLE',ap:3,dmg:22,range:2, kind:'knuckle',    tgt:'line', color:'#7ab8ff',cat:'近接',rtag:'直線2・押し出し',   desc:'射程2の突き。命中した相手を1マス後退させる'},
-  SCATTER:    {name:'SCATTER',ap:3,dmg:32,range:2, kind:'scatter',    tgt:'adj',  color:'#b6ff3a',cat:'射撃',rtag:'扇状・近距離', desc:'前方1マスに32、その先の扇状3マスに20',ranged:true},
-  INFERNO:    {name:'INFERNO',    ap:3,dmg:24,range:2, kind:'flame',      tgt:'lineS',color:'#ff5a1f',cat:'射撃',rtag:'直線2・延焼',   desc:'直線2マスを焼いて24。炎は次ターン終了まで残り、踏む/留まると8',ranged:true},
-  SHOCK_ROD:  {name:'ROD',  ap:3,dmg:22,range:1, kind:'shock',      tgt:'adj',  color:'#fff35c',cat:'近接',rtag:'隣接1・スタン', desc:'隣接1マスに22＋スタン（相手の残り行動をすべてキャンセル）'},
-  ARC_MORTAR: {name:'MORTAR', ap:3,dmg:34,range:5, kind:'mortar',     tgt:'lob',  color:'#ff6ad5',cat:'特殊',rtag:'曲射2〜5・ターン終了', desc:'壁越しに砲撃を予約。全行動の後に着弾：中心34／周囲8マス12。最後に立つ場所を読む'},
-  HOWITZER:   {name:'HOWITZER', ap:3,dmg:28,range:6, kind:'howitzer',   tgt:'lob3', color:'#ffb347',cat:'特殊',rtag:'曲射3〜6・1手後・列', desc:'遠くへ撃つ榴弾砲。次の手の後に着弾し、射線と直交する3マス一列に28。横へ逃げる相手を狩る'},
+  VORTEX_DASH:{name:'DASH',ap:5,dmg:30,range:3, kind:'dash',       tgt:'dash', color:'#2dffd0',cat:'特殊',rtag:'突進3・8方向',   desc:'突進攻撃。衝突優先権で相手を弾き飛ばして移動完了'},
+  BLOOD_SCY:  {name:'SCY',  ap:4,dmg:34,range:1, kind:'sweep',arc:2,tgt:'adj',  color:'#ff2a5a',cat:'近接',rtag:'前方半円5・吸収', desc:'前方半円5マス。与えたダメージの40%を回復'},
+  RESONANCE:  {name:'RESONANCE',  ap:3,dmg:15,range:99,kind:'reso',       tgt:'ray',  color:'#c77dff',cat:'射撃',rtag:'直線∞・壁透過',  desc:'壁を透過する共振波。壁に隣接する相手には{ring}',ranged:true},
+  IMP_KNUCKLE:{name:'KNUCKLE',ap:3,dmg:26,range:2, kind:'knuckle',    tgt:'line', color:'#7ab8ff',cat:'近接',rtag:'直線2・押し出し',   desc:'射程2の突き。命中した相手を1マス後退させる'},
+  SCATTER:    {name:'SCATTER',ap:3,dmg:36,range:2, kind:'scatter',    tgt:'adj',  color:'#b6ff3a',cat:'射撃',rtag:'扇状・近距離', desc:'前方1マスに{hit}、その先の扇状3マスに{ring}',ranged:true},
+  INFERNO:    {name:'INFERNO',    ap:3,dmg:26,range:2, kind:'flame',      tgt:'lineS',color:'#ff5a1f',cat:'射撃',rtag:'直線2・延焼',   desc:'直線2マスを焼く。炎は次ターン終了まで残り、踏む/留まると8',ranged:true},
+  SHOCK_ROD:  {name:'ROD',  ap:3,dmg:28,range:1, kind:'shock',      tgt:'adj',  color:'#fff35c',cat:'近接',rtag:'隣接1・スタン', desc:'隣接1マスを攻撃してスタン（相手の残り行動をすべてキャンセル）'},
+  ARC_MORTAR: {name:'MORTAR', ap:3,dmg:28,range:5, kind:'mortar',     tgt:'lob',  color:'#ff6ad5',cat:'特殊',rtag:'曲射2〜5・ターン終了', desc:'全行動の後、壁越しに砲撃。中心{hit}、周囲8マスに{ring}'},
+  HOWITZER:   {name:'HOWITZER', ap:3,dmg:28,range:6, kind:'howitzer',   tgt:'lob3', color:'#ffb347',cat:'特殊',rtag:'曲射3〜6・1手後・列', desc:'遠くへ撃つ榴弾砲。次の手の後に着弾し、射線と直交する3マス一列を攻撃。横へ逃げる相手を狩る'},
 };
+// The recorded action stream must still use the HP, costs and damage it was played with.
+const V8_HP={ASSAULT:150,HEAVY:175,GHOST:135,ENGINEER:165};
+const V8_DMG={NEON_BLADE:30,TWIN_TRIG:20,BOLT_RIFLE:34,VOID_SPIKE:40,CLUSTER_B:26,
+  PILE_BNKR:32,VORTEX_DASH:22,BLOOD_SCY:26,RESONANCE:15,IMP_KNUCKLE:22,
+  SCATTER:32,INFERNO:24,SHOCK_ROD:22,ARC_MORTAR:34,HOWITZER:28};
+const V8_WEAPONS=Object.fromEntries(Object.entries(WEAPONS).map(([key,w])=>
+  [key,{...w,dmg:V8_DMG[key],ap:key==='VOID_SPIKE'?3:w.ap}]));
+const EFFECTS={scatter:22,mortar:10,reso:26,cluster:18,tick:10,repair:30};
+const V8_EFFECTS={scatter:20,mortar:12,reso:30,cluster:20,tick:14,repair:35};
+const GUTS_HP=20,GHOST_GUARD=12;
+const weaponPower=(frame,classic=false)=>(frame==='HEAVY'&&!classic) ? .8 : 1;
+const weaponFor=u=>(S.classic?V8_WEAPONS:WEAPONS)[u.weapon];
+function weaponInfo(w,frame,classic=false){
+  const effects=classic?V8_EFFECTS:EFFECTS;
+  const power=weaponPower(frame,classic),hit=Math.round(w.dmg*power);
+  const ring=Math.round((effects[w.kind]||0)*power);
+  return {hit,desc:w.desc.replace('{hit}',hit).replace('{ring}',ring).replace('{tick}',effects.tick)};
+}
 const SKILLS={
   BLINK:   {name:'BLINK',   cd:2,ap:1,tgt:'square',range:2,desc:'2マス以内（8方向）へ壁抜けテレポート'},
   REWIND:  {name:'REWIND',  cd:4,ap:1,tgt:'none',desc:'ターン開始時の位置へ戻る'},
   SHIELD:  {name:'SHIELD',  cd:5,ap:1,tgt:'none',desc:'次に受けるダメージを35軽減（2ターン持続）'},
-  REPAIR:  {name:'REPAIR',  cd:6,ap:1,tgt:'none',desc:'HPを35回復'},
+  REPAIR:  {name:'REPAIR',  cd:6,ap:1,tgt:'none',desc:'HPを30回復'},
   JAMMER:  {name:'JAMMER',  cd:4,ap:1,tgt:'none',desc:'相手の次ターンのBITを-3'},
   HOOK:    {name:'HOOK',    cd:4,ap:1,tgt:'hook',desc:'8方向の直線上の相手を目の前へ引き寄せる'},
   CHARGE:  {name:'CHARGE',  cd:5,ap:3,tgt:'none',desc:'次ターンのBITを+4'},
@@ -1224,7 +1248,7 @@ const SKILLS={
 const ULTS={
   COUNTER_RUSH:  {name:'COUNTER',  frame:'ASSAULT', tgt:'none',  role:'DEFENSE',desc:'このターンに受けたダメージの2倍（上限なし）を、ターン終了時に相手へ叩き返す'},
   OVERDRIVE:     {name:'OVERDRIVE',     frame:'ASSAULT', tgt:'none',  role:'OFFENSE',desc:'このターンBIT+4・移動上限+3。代わりに次のターンはBIT 5（オーバーヒート）'},
-  IRON_WALL:     {name:'IRON WALL',     frame:'HEAVY',   tgt:'none',  role:'DEFENSE',desc:'発動からターン終了まで、相手のダメージをすべて無効化して同じ量を跳ね返す'},
+  IRON_WALL:     {name:'IRON WALL',     frame:'HEAVY',   tgt:'none',  role:'DEFENSE',desc:'ターン終了まで相手からのダメージを無効化し、半分を跳ね返す'},
   GIGA_CANNON:   {name:'CANNON',   frame:'HEAVY',   tgt:'dir4',  role:'OFFENSE',desc:'縦か横の一列を壁ごと撃ち抜いて60ダメージ。撃ったターンは移動できない'},
   PHANTOM_MIRAGE:{name:'MIRAGE',frame:'GHOST',   tgt:'none',  role:'DEFENSE',desc:'その場に分身を出す。本体と分身はそれぞれ移動・攻撃・スキルを予約でき、BITは各自-2。スキルはどちらかが使えばCD。分身はダメージを受けるまで残り、相手にはどちらが本体か分からない'},
   STATIC_HAUNT:  {name:'HUNT',  frame:'GHOST',   tgt:'none',  role:'OFFENSE',desc:'相手に呪い。このターンと次のターン、ターン開始位置の周囲1マス以内でターンを終えると80ダメージ'},
@@ -1254,12 +1278,12 @@ const TEAM=['#00f0ff','#ff2a8a'];
 let S=null;
 let ev=function(){};   // event sink (set by presenter)
 
-function makeUnit(side,cfg,pos){
-  const f=FRAMES[cfg.frame];
+function makeUnit(side,cfg,pos,classic){
+  const f=FRAMES[cfg.frame],hp=classic?V8_HP[cfg.frame]:f.hp;
   return {side,name:cfg.name||(side?'RIVAL':'YOU'),mech:cfg.mech||'',frame:cfg.frame,weapon:cfg.weapon,
     skills:cfg.skills.map(k=>({key:k,cd:0,usedTurn:-1})),
-    x:pos[0],y:pos[1],sx:pos[0],sy:pos[1],hp:f.hp,maxHp:f.hp,baseAp:f.ap,ap:f.ap,mv:f.mv||N,nextApMod:0,
-    shield:false,stunned:false,xray:false,reflect:false,anchor:false,overclock:false,silencedTurn:-1,gutsUsed:false,moveDist:0,
+    x:pos[0],y:pos[1],sx:pos[0],sy:pos[1],hp,maxHp:hp,baseAp:f.ap,ap:f.ap,mv:f.mv||N,nextApMod:0,
+    shield:false,stunned:false,xray:false,reflect:false,anchor:false,overclock:false,silencedTurn:-1,gutsUsed:false,guardUsed:false,moveDist:0,
     facing:side===0?7:3,alive:true,revealed:[],canceled:false,backstep:false,parryUntil:-1,fort:false,
     tone:validTone(cfg.tone),ult:(ULTS[cfg.ult]&&ULTS[cfg.ult].frame===cfg.frame)?cfg.ult:ULT_OF(cfg.frame)[0],gauge:0,ultUsed:false,counter:null,iron:false,odNext:false,overheat:false,lockMv:0,haunt:null};
 }
@@ -1302,8 +1326,9 @@ function newMatch(seed,cfg0,cfg1,opt){
   const rng=mulberry32(seed);
   let {map,spawns}=genMap(rng);
   if(opt.mirror)map=map.map((r,y)=>r.map((_,x)=>map[N-1-y][N-1-x]));
-  S={seed,legacy:!!opt.legacy,rs:(seed^0x9E3779B9)>>>0,map,wallHp:{},turn:1,step:0,phase:'plan',over:false,hostSide:opt.mirror?1:0,
-     units:[makeUnit(0,cfg0,spawns[0]),makeUnit(1,cfg1,spawns[1])],
+  const classic=!!opt.legacy||opt.replayVersion===7||opt.replayVersion===8;
+  S={seed,classic,effects:classic?V8_EFFECTS:EFFECTS,legacy:!!opt.legacy||opt.replayVersion===7,rs:(seed^0x9E3779B9)>>>0,map,wallHp:{},turn:1,step:0,phase:'plan',over:false,hostSide:opt.mirror?1:0,
+     units:[makeUnit(0,cfg0,spawns[0],classic),makeUnit(1,cfg1,spawns[1],classic)],
      spikes:[],shells:[],mortars:[],burns:[],mines:[],orbitals:[],smokes:[],decoys:[null,null],stats:[{dealt:0,taken:0},{dealt:0,taken:0}]};
   startTurn();
   return S;
@@ -1356,8 +1381,9 @@ function dealDamage(t,amt,src){
   const sSide=src&&src.side!=null?src.side:null;
   if(src?.atk)src.evaded=false;
   if(t.iron&&sSide!=null&&sSide!==t.side&&!(src&&src.refl)){
-    src.evaded=true;ev('ironWall',{side:t.side,amount:amt});ev('delay',{ms:150});
-    dealDamage(S.units[sSide],amt,{side:t.side,refl:true});return 0;}
+    const reflected=S.classic?amt:Math.round(amt/2);
+    src.evaded=true;ev('ironWall',{side:t.side,amount:reflected});ev('delay',{ms:150});
+    dealDamage(S.units[sSide],reflected,{side:t.side,refl:true});return 0;}
   if(src&&(src.atk||src.wpn)&&sSide!=null&&sSide!==t.side){
     const shooter=CUR&&CUR.side===sSide?CUR:S.units[sSide];
     if((inSmoke(t)||(src.atk&&shooter&&inSmoke(shooter)))&&srand()<SMOKE_MISS){src.evaded=true;ev('smokeBlock',{side:t.side,...tk(t)});return 0;}
@@ -1366,7 +1392,10 @@ function dealDamage(t,amt,src){
     const attacker=!S.legacy&&CUR?.side===sSide?CUR:S.units[sSide];
     if(t.parryUntil>=S.step&&cheb(t,attacker)<=1){src.evaded=true;t.parryUntil=-1;ev('parry',{side:t.side,to:sSide,...tk(t)});ev('delay',{ms:140});stunUnit(attacker);return 0;}
     if(t.backstep){
-      const a=attacker;let dx=Math.sign(t.x-a.x),dy=Math.sign(t.y-a.y);if(!dx&&!dy)dx=1;
+      // DASH can end on or beyond the defender. Retreat along its incoming vector.
+      const a=src.origin||attacker;
+      let dx=Math.sign(t.x-a.x),dy=Math.sign(t.y-a.y);
+      if(!dx&&!dy)dx=S.classic||!S.hostSide?1:-1;
       for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){
         if(!mx&&!my)continue;const nx=t.x+mx,ny=t.y+my;
         if(isFloor(nx,ny)&&!unitAt(nx,ny,-1)){const from={x:t.x,y:t.y};t.x=nx;t.y=ny;t.backstep=false;t.fort=false;src.evaded=true;ev('backstep',{side:t.side,from,to:{x:nx,y:ny},...tk(t)});onEnter(t);return 0;}
@@ -1384,7 +1413,13 @@ function dealDamage(t,amt,src){
   if(t.shield){t.shield=false;const ab=Math.min(amt,SHIELD_ABS);ev('block',{side:t.side,amount:ab,...tk(t)});amt-=ab;if(amt<=0)return 0;ev('delay',{ms:120});}
   if(t.anchor)amt=Math.max(1,Math.round(amt*.75));
   if(t.isDecoy){killDecoy(t,'hit');return 0;}
-  if(t.frame==='HEAVY'&&!t.gutsUsed&&t.hp-amt<=0){
+  if(!S.classic&&t.frame==='GHOST'&&t.moveDist>=2&&!t.guardUsed&&src?.atk&&sSide===1-t.side){
+    const absorbed=Math.min(amt,GHOST_GUARD);
+    t.guardUsed=true;amt-=absorbed;
+    ev('momentumGuard',{side:t.side,amount:absorbed});
+    if(!amt)return 0;
+  }
+  if(t.frame==='HEAVY'&&!t.gutsUsed&&(S.classic||t.hp>=GUTS_HP)&&t.hp<=amt){
     const dealt=Math.max(0,t.hp-1);t.hp=1;t.gutsUsed=true;
     ev('damage',{side:t.side,amount:dealt,hp:t.hp,src:sSide});ev('guts',{side:t.side});
     if(sSide!=null&&sSide!==t.side)S.stats[sSide].dealt+=dealt;S.stats[t.side].taken+=dealt;
@@ -1416,7 +1451,7 @@ function stunUnit(t){
   if(t.anchor){ev('status',{side:t.side,text:'ANCHORED',...tk(t)});return;}
   t.stunned=true;ev('stun',{side:t.side,...tk(t)});
 }
-/* entering a hazard (by any means): enemy mine 20 · enemy fire 8 · VOID area 14 */
+/* entering a hazard (by any means): enemy mine 20 · enemy fire 8 · VOID area */
 function onEnter(u){
   if(!u||!u.alive)return;
   const mi=S.mines.findIndex(m=>m.owner!==u.side&&m.x===u.x&&m.y===u.y);
@@ -1426,7 +1461,7 @@ function onEnter(u){
   for(const sp of S.spikes){
     if(sp.state==='zone'&&Math.abs(sp.x-u.x)<=1&&Math.abs(sp.y-u.y)<=1){
       ev('delay',{ms:160});ev('zoneHit',{x:u.x,y:u.y,side:u.side});
-      dealDamage(u,VOID_TICK,{side:sp.owner});
+      dealDamage(u,S.effects.tick,{side:sp.owner});
       if(!u.alive)return;
     }
   }
@@ -1506,12 +1541,12 @@ function crossCells(x,y){const o=[];for(const [dx,dy] of DIR4)if(inB(x+dx,y+dy))
       and gets applied to wherever the attacker actually stands now ── */
 function doAttack(u,a){
   if(!u||!a)return;
-  const W=WEAPONS[u.weapon];if(!W)return;
+  const W=weaponFor(u);if(!W)return;
   if(!a.rx&&!a.ry)return;
   const k=dirIndex(a.rx,a.ry),[dx,dy]=DIR8[k];
   u.facing=k;
-  const bonus=u.frame==='GHOST'?momBonus(u.moveDist):0;
-  const mult=(u.overclock?OC_MULT:1)*(u.fort?FORT_DEALT:1),oc=v=>Math.round(v*mult);
+  const bonus=u.frame==='GHOST'&&W.kind!=='spike'?momBonus(u.moveDist):0;
+  const mult=weaponPower(u.frame,S.classic)*(u.overclock?OC_MULT:1)*(u.fort?FORT_DEALT:1),oc=v=>Math.round(v*mult);
   const dmg=oc(W.dmg+bonus);
   const src={side:u.side,ranged:!!W.ranged,melee:!W.ranged&&!['spike','cluster','mortar','howitzer'].includes(W.kind),atk:true};
   ev('action',{side:u.side,name:W.name,color:W.color,bonus,oc:u.overclock});
@@ -1555,7 +1590,7 @@ function doAttack(u,a){
       for(const c of path)if(S.map[c.y][c.x]===2)wallDamage(c.x,c.y,dmg);
       for(const t of hits){
         let d=dmg;
-        if(W.kind==='reso'&&nearWall(t.x,t.y)){d=oc(RESO_WALL+bonus);ev('resoBoost',{side:t.side});}
+        if(W.kind==='reso'&&nearWall(t.x,t.y)){d=oc(S.effects.reso+bonus);ev('resoBoost',{side:t.side});}
         dealDamage(t,d,src);
       }
       if(!hits.length)ev('miss',{side:u.side});
@@ -1591,6 +1626,7 @@ function doAttack(u,a){
       if(target){
         ev('delay',{ms:70*hitStep});
         const bon=u.frame==='GHOST'?momBonus(u.moveDist+hitStep-1):0;
+        if(!S.classic)src.origin={x:sx,y:sy};
         dealDamage(target,oc(W.dmg+bon),src);
         if(target.alive&&spot&&(S.legacy||!src.evaded||target.x===u.x&&target.y===u.y)){const from={x:target.x,y:target.y};target.x=spot.x;target.y=spot.y;ev('knock',{side:target.side,from,to:spot,fling:true,...tk(target)});onEnter(target);}
       }else ev('miss',{side:u.side});
@@ -1618,7 +1654,7 @@ function doAttack(u,a){
       let hit=false;
       const t=hitAt(tx,ty,u.side);if(t){hit=true;dealDamage(t,dmg,src);}
       wallDamage(tx,ty,dmg);
-      const rd=oc(CLUSTER_RING+bonus);
+      const rd=oc(S.effects.cluster+bonus);
       for(const c of arms){const q=hitAt(c.x,c.y,u.side);if(q){hit=true;dealDamage(q,rd,src);}wallDamage(c.x,c.y,rd);}
       if(!hit)ev('miss',{side:u.side});
       break;
@@ -1632,7 +1668,7 @@ function doAttack(u,a){
       let hit=false;
       const t1=hitAt(c1.x,c1.y,u.side);if(t1){hit=true;dealDamage(t1,dmg,src);}
       if(S.map[c1.y][c1.x]!==0)wallDamage(c1.x,c1.y,dmg);
-      if(open)for(const c of far){if(S.map[c.y][c.x]!==0){wallDamage(c.x,c.y,oc(SCATTER_FAR));continue;}const t=hitAt(c.x,c.y,u.side);if(t){hit=true;dealDamage(t,oc(SCATTER_FAR+bonus),src);}}
+      if(open)for(const c of far){if(S.map[c.y][c.x]!==0){wallDamage(c.x,c.y,oc(S.effects.scatter));continue;}const t=hitAt(c.x,c.y,u.side);if(t){hit=true;dealDamage(t,oc(S.effects.scatter+bonus),src);}}
       if(!hit)ev('miss',{side:u.side});
       break;
     }
@@ -1660,7 +1696,7 @@ function doAttack(u,a){
       const tx=u.x+a.rx,ty=u.y+a.ry;
       if(!inB(tx,ty)||S.map[ty][tx]===1){ev('fail',{side:u.side,text:'NO TARGET'});break;}
       ev('fx',{type:'mortarLaunch',x:u.x,y:u.y,tx,ty,color:W.color});
-      S.mortars.push({x:tx,y:ty,owner:u.side,dmg,ring:oc(MORTAR_RING)});
+      S.mortars.push({x:tx,y:ty,owner:u.side,dmg,ring:oc(S.effects.mortar)});
       ev('mortarMark',{x:tx,y:ty,side:u.side});
       break;
     }
@@ -1676,10 +1712,9 @@ function doAttack(u,a){
   }
 }
 const SHIELD_ABS=35,REFLECT_RATE=.5;
-const SILENCE_AP=2,REPAIR_HP=35,OC_MULT=1.5;
-const MOMENTUM=4,MOMENTUM_MAX=16,CRASH_DMG=15,DRAIN=.4,GUTS_ON=1,AP_CAP=12,ADR_BIT=2;
+const SILENCE_AP=2,OC_MULT=1.5;
+const MOMENTUM=4,MOMENTUM_MAX=16,CRASH_DMG=15,DRAIN=.4,AP_CAP=12,ADR_BIT=2;
 const momBonus=d=>Math.min(MOMENTUM_MAX,Math.max(0,d)*MOMENTUM);
-const SCATTER_FAR=20,MORTAR_RING=12,RESO_WALL=30;
 /* shells land after the last step; enemy fire burns whoever stands in it */
 function endOfSteps(){
   let any=false;
@@ -1694,7 +1729,6 @@ function endOfSteps(){
   return any;
 }
 /* CLUSTER arms (4 orthogonal cells) · SPIKE burst / area tick */
-const CLUSTER_RING=20,VOID_BURST=40,VOID_TICK=14;
 /* a HOWITZER shell lands one step after it was fired */
 function shellExplode(c){
   ev('fx',{type:'mortar',x:c.x,y:c.y,cells:c.cells,color:WEAPONS.HOWITZER.color,label:'HOWITZER'});ev('delay',{ms:360});
@@ -1722,7 +1756,7 @@ function doSkill(u,a){
       const from={x:u.x,y:u.y};u.x=u.sx;u.y=u.sy;u.fort=false;ev('teleport',{side:u.side,from,to:{x:u.x,y:u.y},kind:'rewind'});onEnter(u);
       break;}
     case 'SHIELD':u.shield=S.turn+1;ev('fx',{type:'shield',x:u.x,y:u.y,side:u.side});break;
-    case 'REPAIR':ev('fx',{type:'repair',x:u.x,y:u.y,side:u.side});healUnit(u,REPAIR_HP,'REPAIR');break;
+    case 'REPAIR':ev('fx',{type:'repair',x:u.x,y:u.y,side:u.side});healUnit(u,S.effects.repair,'REPAIR');break;
     case 'JAMMER':o.nextApMod-=3;(o.apNotes=o.apNotes||[]).push('JAMMER -3');ev('fx',{type:'jam',x:o.x,y:o.y,side:o.side});ev('status',{side:o.side,text:'BIT-3 NEXT'});break;
     case 'HOOK':{
       const k=dirIndex(a.rx,a.ry),[dx,dy]=DIR8[k];u.facing=k;
@@ -1835,9 +1869,13 @@ function ultEndOfSteps(){
 function endTurn(){
   for(const u of S.units){
     if(u.shield&&u.shield<=S.turn){u.shield=false;ev('shieldEnd',{side:u.side});}
-    u.stunned=false;u.xray=false;u.reflect=false;u.anchor=false;u.overclock=false;u.moveDist=0;u.canceled=false;
+    u.stunned=false;u.xray=false;u.reflect=false;u.anchor=false;u.overclock=false;u.moveDist=0;u.guardUsed=false;u.canceled=false;
     u.iron=false;u.counter=null;u.backstep=false;u.parryUntil=-1;if(u.haunt&&u.haunt.until<=S.turn)u.haunt=null;
-    for(const sk of u.skills){if(sk.cd>0&&sk.usedTurn!==S.turn)sk.cd=Math.max(0,sk.cd-(u.frame==='ENGINEER'?2:1));}
+    for(const sk of u.skills){
+      const quick=u.frame==='ENGINEER';
+      const reduction=sk.usedTurn===S.turn?(quick&&!S.classic?1:0):(quick?2:1);
+      sk.cd=Math.max(0,sk.cd-reduction);
+    }
   }
   for(const u of S.decoys){if(!u)continue;
     if(u.shield&&u.shield<=S.turn){u.shield=false;ev('shieldEnd',{side:u.side,dk:true});}
@@ -1855,8 +1893,9 @@ function startTurn(){
     if(sp.state==='armed'&&sp.placed<S.turn){
       det=true;sp.state='zone';sp.expire=S.turn+1;       // active this turn and next
       const cells=box9(sp.x,sp.y);
-      ev('fx',{type:'void',x:sp.x,y:sp.y,cells,color:WEAPONS.VOID_SPIKE.color});
-      const vd=Math.round(VOID_BURST*(sp.mult||1));for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);if(t)dealDamage(t,vd,{side:sp.owner,wpn:true});wallDamage(c.x,c.y,vd);}
+      const vd=Math.round((S.classic?V8_WEAPONS:WEAPONS).VOID_SPIKE.dmg*(sp.mult||1));
+      ev('fx',{type:'void',x:sp.x,y:sp.y,cells,color:WEAPONS.VOID_SPIKE.color,amount:vd});
+      for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);if(t)dealDamage(t,vd,{side:sp.owner,wpn:true});wallDamage(c.x,c.y,vd);}
     }
   }
   for(const d of S.decoys)if(d){d.sx=d.x;d.sy=d.y;}
@@ -1907,7 +1946,7 @@ function sanitizePlan(side,plan){
     const isD=a.d===1||a.d===true,A=isD?D:B;if(A.stop)continue;
     const tag=o=>isD?Object.assign(o,{d:1}):o;let ok=true;
     if(a.type==='move'){if(A.fort||!n(a.dx)||!n(a.dy)||Math.abs(a.dx)+Math.abs(a.dy)!==1||A.ap<1||A.mvl<1)ok=false;else{A.ap-=1;A.mvl-=1;out.push(tag({type:'move',dx:a.dx,dy:a.dy}));}}
-    else if(a.type==='attack'){const W=WEAPONS[u.weapon];if(!validOffset(W,a.rx,a.ry)||A.ap<W.ap||(A.fort&&W.kind==='dash'))ok=false;else{A.ap-=W.ap;out.push(tag({type:'attack',rx:a.rx,ry:a.ry}));}}
+    else if(a.type==='attack'){const W=weaponFor(u);if(!validOffset(W,a.rx,a.ry)||A.ap<W.ap||(A.fort&&W.kind==='dash'))ok=false;else{A.ap-=W.ap;out.push(tag({type:'attack',rx:a.rx,ry:a.ry}));}}
     else if(a.type==='ult'){
       if(isD||!ultOk||ultIn||a.key!==u.ult||!validOffset(ULTS[u.ult],a.rx??0,a.ry??0))ok=false;
       else if(a.key==='GIGA_CANNON'&&out.some(q=>q.type==='move'))ok=false;
@@ -2070,23 +2109,24 @@ function aiPredict(me,origin,rel,op,xray){
   switch(W.kind){
     case 'sweep':return arcCells(origin.x,origin.y,k,W.arc).some(c=>c.x===op.x&&c.y===op.y)?W.dmg:0;
     case 'shot':case 'knuckle':{let x=origin.x+dx,y=origin.y+dy;for(let s=0;s<W.range&&inB(x,y);s++){if(x===op.x&&y===op.y)return W.dmg;if(S.map[y][x]!==0&&!xray)return 0;x+=dx;y+=dy;}return 0;}
-    case 'beam':case 'reso':{let x=origin.x+dx,y=origin.y+dy;while(inB(x,y)){if(x===op.x&&y===op.y)return W.kind==='reso'&&nearWall(op.x,op.y)?50:W.dmg;x+=dx;y+=dy;}return 0;}
+    case 'beam':case 'reso':{let x=origin.x+dx,y=origin.y+dy;while(inB(x,y)){if(x===op.x&&y===op.y)return W.kind==='reso'&&nearWall(op.x,op.y)?S.effects.reso:W.dmg;x+=dx;y+=dy;}return 0;}
     case 'pile':return (tx===op.x&&ty===op.y)?W.dmg+8:0;
     case 'dash':{const dist=Math.max(Math.abs(rel.x),Math.abs(rel.y));for(let s=1;s<=dist;s++){const x=origin.x+dx*s,y=origin.y+dy*s;if(!isFloor(x,y))return 0;if(x===op.x&&y===op.y)return W.dmg;}return 0;}
     case 'spike':{const c=Math.max(Math.abs(tx-op.x),Math.abs(ty-op.y));return c===0?22:c===1?16:0;}
-    case 'cluster':{const m=Math.abs(tx-op.x)+Math.abs(ty-op.y);return m===0?W.dmg:m===1?CLUSTER_RING:0;}
+    case 'cluster':{const m=Math.abs(tx-op.x)+Math.abs(ty-op.y);return m===0?W.dmg:m===1?S.effects.cluster:0;}
     case 'howitzer':return howCells(origin.x,origin.y,tx,ty).some(c=>c.x===op.x&&c.y===op.y)?W.dmg*.7:0;
     case 'mortar':{const c=Math.max(Math.abs(tx-op.x),Math.abs(ty-op.y));return c===0?24:c===1?10:0;}
     case 'shock':return (tx===op.x&&ty===op.y)?W.dmg+14:0;
     case 'scatter':{const c1={x:origin.x+dx,y:origin.y+dy};if(c1.x===op.x&&c1.y===op.y)return W.dmg;if(!isFloor(c1.x,c1.y))return 0;
-      for(const j of [-1,0,1]){const d=DIR8[(k+j+8)%8];if(c1.x+d[0]===op.x&&c1.y+d[1]===op.y)return SCATTER_FAR;}return 0;}
-    case 'flame':{let x=origin.x+dx,y=origin.y+dy;for(let s=0;s<W.range&&isFloor(x,y);s++){if(x===op.x&&y===op.y)return W.dmg+6;x+=dx;y+=dy;}return 0;}
+      for(const j of [-1,0,1]){const d=DIR8[(k+j+8)%8];if(c1.x+d[0]===op.x&&c1.y+d[1]===op.y)return S.effects.scatter;}return 0;}
+    case 'flame':{let x=origin.x+dx,y=origin.y+dy;for(let s=0;s<W.range&&inB(x,y);s++){if(!isFloor(x,y)&&!xray)break;if(x===op.x&&y===op.y)return W.dmg+6;x+=dx;y+=dy;}return 0;}
   }
   return 0;
 }
 /* where the opponent will probably stand after `frac` of its turn:
    brawlers close in along the shortest path, shooters mostly hold */
 function aiGuessOp(me,op,frac){
+  if(op.fort||op.lockMv>=S.turn)return op;
   const OW=WEAPONS[op.weapon];const close=OW.range<=2||OW.kind==='dash';
   const bf=bfsFrom({x:me.x,y:me.y},null,null);
   const d=bf.dist[op.y][op.x];if(d<=1)return {x:op.x,y:op.y};
@@ -2103,7 +2143,7 @@ function aiFindAttack(me,op,start,ap,xray,mvLeft){
   const bf=bfsFrom(start,(x,y)=>x===op.x&&y===op.y,maxMoves);
   let best=null;
   const frac={mortar:1,spike:1,howitzer:.4}[W.kind];
-  const tgtOp=frac!=null&&Math.random()<.75?aiGuessOp(me,op,frac):op;
+  const tgtOp=!op.known&&frac!=null&&Math.random()<.75?aiGuessOp(me,op,frac):op;
   for(const n of bf.order){
     const d=bf.dist[n.y][n.x];
     const tg=xrTgt(W)&&xray?'ray':W.tgt;
@@ -2128,7 +2168,7 @@ function aiView(side,opt){
   else{const dc=S.decoys&&S.decoys[1-side];if(dc&&dc.alive&&Math.random()<.5)pos={x:dc.x,y:dc.y};}   // can't tell the twins apart: guess
   if(!pos)return real;
   pos={x:clamp(pos.x,0,N-1),y:clamp(pos.y,0,N-1)};
-  const v=Object.assign({},real,{x:pos.x,y:pos.y});return v;
+  const v=Object.assign({},real,{x:pos.x,y:pos.y,known:!!opt?.opPos});return v;
 }
 /* every cell `side` could put an attack on this turn: move (within its BIT / move limit) then fire */
 function threatCells(side,starts){
@@ -2147,12 +2187,35 @@ function threatCells(side,starts){
   }
   return out;
 }
-/* CPU levels: EASY aims loosely · NORMAL as before · HARD steps out of reach after attacking */
+/* EASY aims loosely, NORMAL predicts approaches, HARD compares simulated plans. */
 /* HARD: draft several plans, play each one out against a few likely rival plans on a copy
    of the board, keep the one with the best result (damage traded, KO bonus, risk-averse) */
-function simTurnScore(side,myPlan,opPlan){
-  const save=S,saveEv=ev;
-  S=structuredClone(save);ev=function(){};
+// Generate one public-information scenario and reuse it for every candidate.
+// HACK reveals a plan, never the locations of hidden enemy mines.
+function aiScenario(side,knownOp){
+  const rival=1-side,board=structuredClone(S),op=board.units[rival];
+  board.mines=board.mines.filter(m=>m.owner===side);
+  board.rs=Math.floor(Math.random()*4294967296);
+  if(knownOp)return {board,plan:knownOp};
+  const pool=Object.keys(SKILLS).filter(k=>!op.revealed.includes(k));
+  op.skills=op.skills.map(sk=>{
+    if(op.revealed.includes(sk.key))return sk;
+    const [key]=pool.splice(Math.floor(Math.random()*pool.length),1);
+    return {key,cd:0,usedTurn:-1};
+  });
+  if(!op.ultUsed){
+    const options=ULT_OF(op.frame);
+    op.ult=options[Math.floor(Math.random()*options.length)];
+  }
+  const save=S;
+  try{
+    S=board;
+    return {board,plan:aiPlanCore(rival,{level:'NORMAL'})};
+  }finally{S=save;}
+}
+function simTurnScore(side,myPlan,{board,plan:opPlan}){
+  const save=S,saveEv=ev,saveCur=CUR;
+  S=structuredClone(board);ev=function(){};
   try{
     const raw=side===0?[myPlan,opPlan]:[opPlan,myPlan];
     const sp=[0,1].map(s=>sanitizePlan(s,raw[s].map(a=>({...a}))));
@@ -2162,12 +2225,18 @@ function simTurnScore(side,myPlan,opPlan){
     if(!op.alive)sc+=220;if(!me.alive)sc-=260;
     return sc;
   }catch(e){return -999;}
-  finally{S=save;ev=saveEv;}
+  finally{S=save;ev=saveEv;CUR=saveCur;}
 }
 function aiPlanHard(side,opt){
   if(S.decoys&&S.decoys[1-side]&&!opt.knownOp)return aiPlanCore(side,{...opt,level:'HARD'});   // no peeking at which twin is real
-  const cands=[];for(let i=0;i<9;i++)cands.push(aiPlanCore(side,{...opt,level:'HARD'}));
-  const opps=opt.knownOp?[opt.knownOp]:Array.from({length:6},()=>aiPlanCore(1-side,{level:'NORMAL'}));
+  // Consider taking a different firing angle, especially against area weapons.
+  const area=['throw','lob','lob3'].includes(WEAPONS[S.units[1-side].weapon].tgt);
+  const cands=[];
+  for(let i=0;i<9;i++){
+    const flank=area&&S.turn<=8&&i<3?i+1:0;
+    cands.push(aiPlanCore(side,{...opt,level:'HARD',flank}));
+  }
+  const opps=Array.from({length:opt.knownOp?1:6},()=>aiScenario(side,opt.knownOp));
   let best=cands[0],bs=-1e9;
   for(const c of cands){
     const r=opps.map(o=>simTurnScore(side,c,o));
@@ -2188,14 +2257,21 @@ function aiPlan(side,opt){
 function aiPlanCore(side,opt){
   if(!S)return [];
   opt=opt||{};
-  const me=S.units[side],op=aiView(side,opt);if(!me||!op||!me.alive||!op.alive)return [];
+  const me=S.units[side];
+  let op=aiView(side,opt);if(!me||!op||!me.alive||!op.alive)return [];
   const W=WEAPONS[me.weapon];const plan=[];let ap=me.ap,mvl=me.mv;let pos={x:me.x,y:me.y};let xray=false;
   const silenced=S.turn===me.silencedTurn;let fortNow=me.fort;
   const has=k=>!silenced&&me.skills.some(s=>s.key===k&&s.cd===0)&&!plan.some(a=>a.type==='skill'&&a.key===k)&&!(fortNow&&['BLINK','REWIND','SWAP'].includes(k));
   const slot=k=>me.skills.findIndex(s=>s.key===k);
   const use=(k,rx=0,ry=0)=>{const c=SKILLS[k].ap||0;if(c>ap)return false;plan.push({type:'skill',slot:slot(k),key:k,rx,ry});ap-=c;return true;};
   const R=Math.random;
-  const d0=cheb(pos,op);
+  const d0=cheb(pos,op),lvl=opt.level||'NORMAL';
+  const ranged=W.range>=3&&W.kind!=='dash';
+  const blasts=[];
+  const stepRisk=(x,y)=>S.burns.some(b=>b.owner!==side&&b.x===x&&b.y===y)||
+    S.spikes.some(sp=>sp.state==='zone'&&cheb(sp,{x,y})<=1);
+  const danger=p=>S.orbitals.some(ob=>ob.land===S.turn&&cheb(p,ob)<=2)||
+    blasts.some(b=>cheb(p,b)<=1)||(me.haunt&&cheb(p,me)<=1);
   if(me.lockMv>=S.turn)mvl=0;
   if(!opt.noUlt&&!me.ultUsed&&me.gauge>=GAUGE_MAX){
     const U=me.ult,pushU=(rx=0,ry=0)=>plan.push({type:'ult',key:U,rx,ry});
@@ -2219,7 +2295,7 @@ function aiPlanCore(side,opt){
       for(const m of b.moves)plan.push({type:'move',dx:m[0],dy:m[1],d:1});dap-=b.moves.length;dmv-=b.moves.length;plan.push({type:'attack',rx:b.rel.x,ry:b.rel.y,d:1});dap-=W.ap;dp=b.after;}
     for(let k=0;k<2&&dap>0&&dmv>0;k++){const o=DIR4.filter(([dx,dy])=>isFloor(dp.x+dx,dp.y+dy)&&!(dp.x+dx===op.x&&dp.y+dy===op.y));if(!o.length||R()<.35)break;const d=o[Math.floor(R()*o.length)];plan.push({type:'move',dx:d[0],dy:d[1],d:1});dp={x:dp.x+d[0],y:dp.y+d[1]};dap--;dmv--;}};
   if(has('REPAIR')&&me.hp<=me.maxHp*.55)use('REPAIR');
-  if(has('SHIELD')&&d0<=4&&R()<.6)use('SHIELD');
+  if(has('SHIELD')&&!me.shield&&(d0<=3||WEAPONS[op.weapon].range>=d0)&&R()<.75)use('SHIELD');
   if(has('JAMMER')&&R()<.55)use('JAMMER');
   if(has('SILENCE')&&R()<.4)use('SILENCE');
   const OW=WEAPONS[op.weapon];
@@ -2227,17 +2303,29 @@ function aiPlanCore(side,opt){
   if(has('ANCHOR')&&d0<=3&&(['pile','knuckle','shock','dash'].includes(OW.kind)||op.revealed.includes('HOOK')||op.revealed.includes('SWAP'))&&R()<.6)use('ANCHOR');
   if(fortNow){if(aiFindAttack(me,op,pos,ap,false,0)&&R()<.75)mvl=0;else if(ap>=1){plan.push({type:'unfort'});ap-=1;fortNow=false;}else mvl=0;}
   else if(has('FORTIFY')&&W.kind!=='dash'&&aiFindAttack(me,op,pos,ap-1,false,0)&&R()<.55){if(use('FORTIFY')){mvl=0;fortNow=true;}}
-  if(has('PARRY')&&d0<=2&&R()<.65)use('PARRY');
+  if(has('PARRY')&&d0<=(OW.range<=2?2:1)&&R()<.8)use('PARRY');
   if(has('BACKSTEP')&&d0<=4&&R()<.55)use('BACKSTEP');
-  if(has('SMOKE')&&d0<=5&&R()<.45){const k=dirIndex(op.x-pos.x,op.y-pos.y),[sx,sy]=DIR8[k];if(inB(pos.x+sx,pos.y+sy))use('SMOKE',sx,sy);}
+  if(has('SMOKE')&&d0<=5&&!inSmoke(me)&&(W.kind==='mortar'||W.kind==='spike'||ap<W.ap||me.hp<op.hp*.55)&&R()<.6){const k=dirIndex(op.x-pos.x,op.y-pos.y),[sx,sy]=DIR8[k];if(inB(pos.x+sx,pos.y+sy))use('SMOKE',sx,sy);}
   if(has('OVERCLOCK')&&ap-1>=W.ap&&aiFindAttack(me,op,pos,ap-1,false,mvl)&&R()<.8)use('OVERCLOCK');
   let attacks=0;
   const realOp=S.units[1-side];
-  const fearIron=realOp.frame==='HEAVY'&&!realOp.ultUsed&&realOp.gauge>=GAUGE_MAX&&!realOp.revealed.includes('ULT')&&d0<=4&&R()<.45;
+  const fearIron=!opt.knownOp&&realOp.frame==='HEAVY'&&!realOp.ultUsed&&realOp.gauge>=GAUGE_MAX&&!realOp.revealed.includes('ULT')&&d0<=4&&R()<.45;
   if(me.haunt&&mvl>=2&&ap>=2&&R()<.75){
     const bf=bfsFrom(pos,(x,y)=>x===op.x&&y===op.y,Math.min(mvl,ap));let goal=null,gs=-99;
     for(const n of bf.order){const dd=bf.dist[n.y][n.x];if(Math.max(Math.abs(n.x-me.x),Math.abs(n.y-me.y))<2)continue;const sc=-dd*2-Math.abs(cheb(n,op)-2)+R();if(sc>gs){gs=sc;goal=n;}}
     if(goal){const dirs=pathDirs(bf.par,goal);for(const d of dirs)plan.push({type:'move',dx:d[0],dy:d[1]});ap-=dirs.length;mvl-=dirs.length;pos={x:goal.x,y:goal.y};}
+  }
+  // Move before committing to the shot. A lateral step dodges a line,
+  // two or more steps can leave a predicted 3x3 blast.
+  if(opt.flank&&mvl&&ap>W.ap&&!fearIron){
+    const maxMove=Math.min(mvl,ap-W.ap,opt.flank);
+    const bf=bfsFrom(pos,(x,y)=>x===op.x&&y===op.y||stepRisk(x,y),maxMove);
+    const options=bf.order.filter(n=>bf.dist[n.y][n.x]===maxMove&&cheb(n,pos)===maxMove);
+    if(options.length){
+      const dest=options[Math.floor(R()*options.length)];
+      for(const [dx,dy] of pathDirs(bf.par,dest))plan.push({type:'move',dx,dy});
+      pos=dest;ap-=maxMove;mvl-=maxMove;
+    }
   }
   if(fearIron){
     const bf=bfsFrom(pos,(x,y)=>x===op.x&&y===op.y,Math.min(mvl,ap));let goal=null,gs=-99;
@@ -2246,17 +2334,41 @@ function aiPlanCore(side,opt){
     twinPlan();return plan;
   }
   for(let loop=0;loop<5&&ap>0;loop++){
+    // Break long mirror-match loops by sometimes changing the approach angle.
+    if(!loop&&S.turn>10&&mvl>0&&ap>W.ap&&R()<.4){
+      const free=DIR4.filter(([dx,dy])=>isFloor(pos.x+dx,pos.y+dy)&&!unitAt(pos.x+dx,pos.y+dy,-1)&&!stepRisk(pos.x+dx,pos.y+dy));
+      if(free.length){
+        const [dx,dy]=free[Math.floor(R()*free.length)];plan.push({type:'move',dx,dy});
+        pos={x:pos.x+dx,y:pos.y+dy};mvl--;ap--;
+      }
+    }
     let best=ap>=W.ap?aiFindAttack(me,op,pos,ap,xray,mvl):null;
-    if(!best&&!xray&&xrTgt(W)&&has('X_RAY')&&ap>=W.ap+1){const b2=aiFindAttack(me,op,pos,ap,true,mvl);if(b2){use('X_RAY');xray=true;best=b2;}}
+    // Save a long detour with X-RAY, reserving its cost before searching.
+    if(!xray&&xrTgt(W)&&has('X_RAY')&&ap>=W.ap+1&&(!best||best.moves.length>=2)){
+      const pierce=aiFindAttack(me,op,pos,ap-1,true,mvl);
+      if(pierce&&(!best||pierce.moves.length+1<best.moves.length)){
+        use('X_RAY');xray=true;best=pierce;
+      }
+    }
+    // Pull a visible target into a follow-up hit. Only assume the pull on a clear line.
+    if(!attacks&&!loop&&!ranged&&has('HOOK')&&ap>=W.ap+1&&cheb(pos,op)>1){
+      const dx=Math.sign(op.x-pos.x),dy=Math.sign(op.y-pos.y);
+      if(targetOptions(pos.x,pos.y,'hook',N,side).some(p=>p.x===op.x&&p.y===op.y)){
+        use('HOOK',dx,dy);
+        op={...op,x:pos.x+dx,y:pos.y+dy};
+        continue;
+      }
+    }
     if(best){
       for(const m of best.moves)plan.push({type:'move',dx:m[0],dy:m[1]});
       ap-=best.moves.length;mvl-=best.moves.length;pos=best.pos;
+      if(W.kind==='spike'||W.kind==='mortar')blasts.push({x:pos.x+best.rel.x,y:pos.y+best.rel.y});
       plan.push({type:'attack',rx:best.rel.x,ry:best.rel.y});ap-=W.ap;pos=best.after;attacks++;
       if(((W.kind==='spike'||W.kind==='howitzer'||W.kind==='mortar')&&attacks>=2)||attacks>=3)break;
       continue;
     }
-    if(attacks===0&&loop===0){
-      if(has('HOOK')){for(let k=0;k<8;k++){let x=pos.x+DIR8[k][0],y=pos.y+DIR8[k][1],s=0;while(isFloor(x,y)){s++;if(x===op.x&&y===op.y){if(s>1)use('HOOK',DIR8[k][0],DIR8[k][1]);break;}x+=DIR8[k][0];y+=DIR8[k][1];}if(plan.some(a=>a.key==='HOOK'))break;}}
+    if(attacks||(ap<W.ap&&ranged))break;
+    if(loop===0){
       if(has('BLINK')){
         const bf=bfsFrom({x:op.x,y:op.y},null,null);const cur=bf.dist[pos.y][pos.x];let bc=null,bd=cur<0?99:cur;
         for(const c of targetOptions(pos.x,pos.y,'square',2,side)){const d=bf.dist[c.y][c.x];if(d>0&&d<bd){bd=d;bc=c;}}
@@ -2275,24 +2387,41 @@ function aiPlanCore(side,opt){
     ap-=okMoves;mvl-=okMoves;pos={x:px,y:py};
     if(ap<W.ap||(!okMoves&&mvl<1))break;
   }
-  if(attacks>0&&has('REWIND')&&(pos.x!==me.x||pos.y!==me.y)&&R()<.45){if(use('REWIND'))pos={x:me.x,y:me.y};}
-  if(has('SWAP')&&cheb(pos,op)<=5&&R()<.18)use('SWAP');
-  if(has('MINE')&&cheb(pos,op)<=5&&R()<.6){
-    const bf=bfsFrom({x:op.x,y:op.y},null,null);let bc=null,bd=99;
-    for(const c of targetOptions(pos.x,pos.y,'square',2,side)){const d=bf.dist[c.y][c.x];if(d>=1&&d<bd&&!(c.x===op.x&&c.y===op.y)){bd=d;bc=c;}}
-    if(bc)use('MINE',bc.x-pos.x,bc.y-pos.y);
+  if(attacks>0&&has('REWIND')&&cheb(me,op)>cheb(pos,op)&&!danger(me)&&!stepRisk(me.x,me.y)&&R()<.75){if(use('REWIND'))pos={x:me.x,y:me.y};}
+  if(has('SWAP')&&cheb(pos,op)<=5&&danger(pos)&&!danger(op)&&use('SWAP')){
+    const from=pos;pos={x:op.x,y:op.y};op={...op,...from};
   }
-  if(has('WALL_GEN')&&R()<.3){const k=dirIndex(op.x-pos.x,op.y-pos.y);const x=pos.x+DIR8[k][0],y=pos.y+DIR8[k][1];if(isFloor(x,y)&&!(x===op.x&&y===op.y))use('WALL_GEN',x-pos.x,y-pos.y);}
-  const lvl=opt.level||'NORMAL';let retreated=false;
-  if(ap>=1&&mvl>=1&&(lvl==='HARD'||(lvl==='NORMAL'&&R()<.35))){
-    const th=threatCells(1-side,[{x:op.x,y:op.y}]);
-    if(th.has(pos.x+','+pos.y)){
-      const bf=bfsFrom(pos,(x,y)=>x===op.x&&y===op.y,Math.min(ap,mvl));let goal=null,gd=99;
-      for(const n of bf.order){if(th.has(n.x+','+n.y))continue;const d=bf.dist[n.y][n.x];if(d>0&&d<gd){gd=d;goal=n;}}
-      if(goal){for(const d of pathDirs(bf.par,goal))plan.push({type:'move',dx:d[0],dy:d[1]});ap-=gd;mvl-=gd;pos={x:goal.x,y:goal.y};retreated=true;}
+  // Mine the approach path. Only the CPU's own mines are visible.
+  if(ap&&!danger(pos)&&has('MINE')&&cheb(pos,op)<=5){
+    const path=bfsFrom(op,null,null);
+    let cell=null,score=-Infinity;
+    for(const c of targetOptions(pos.x,pos.y,'square',2,side)){
+      const d=path.dist[c.y][c.x];
+      if(d<1||S.mines.some(m=>m.owner===side&&m.x===c.x&&m.y===c.y))continue;
+      const value=-d-Math.abs(c.x-pos.x)-Math.abs(c.y-pos.y)+R();
+      if(value>score){score=value;cell=c;}
     }
+    if(cell)use('MINE',cell.x-pos.x,cell.y-pos.y);
   }
-  if(!retreated&&ap>=1&&mvl>=1&&R()<.45){const opts=DIR4.filter(([dx,dy])=>isFloor(pos.x+dx,pos.y+dy)&&!(pos.x+dx===op.x&&pos.y+dy===op.y));if(opts.length){const d=opts[Math.floor(R()*opts.length)];plan.push({type:'move',dx:d[0],dy:d[1]});ap--;}}
+  if(ap&&!danger(pos)&&has('WALL_GEN')&&cheb(pos,op)>1&&R()<.55){
+    const [dx,dy]=DIR8[dirIndex(op.x-pos.x,op.y-pos.y)];
+    if(isFloor(pos.x+dx,pos.y+dy)&&use('WALL_GEN',dx,dy))mvl=0;
+  }
+  // End a volley in cover or outside the predicted approach, not next to the target.
+  if(ap>=1&&mvl>=1&&(danger(pos)||lvl==='HARD'||(lvl==='NORMAL'&&R()<(ranged ? .8 : .35)))){
+    const bf=bfsFrom(pos,(x,y)=>x===op.x&&y===op.y||stepRisk(x,y),Math.min(ap,mvl));
+    const aim=OW.range<=2&&!op.known?aiGuessOp(pos,op,1):op;
+    const score=n=>{
+      const d=cheb(n,aim),cost=bf.dist[n.y][n.x];
+      const lined=aim.x===n.x||aim.y===n.y||Math.abs(n.x-aim.x)===Math.abs(n.y-aim.y);
+      const exposed=OW.range<=2?d<=OW.range:OW.ranged&&lined&&d<=OW.range;
+      const range=ranged?Math.min(3,d):Math.min(1,d);
+      return range*2-cost*.9-(exposed?4:0)-(danger(n)?30:0);
+    };
+    let goal=pos,high=score(pos);
+    for(const n of bf.order){const value=score(n);if(value>high){high=value;goal=n;}}
+    for(const [dx,dy] of pathDirs(bf.par,goal))plan.push({type:'move',dx,dy});
+  }
   twinPlan();
   return plan;
 }
@@ -2302,7 +2431,7 @@ function aiPlanCore(side,opt){
    ═════════════════════════════════════════════════════════════ */
 const V={u:[null,null],dv:[null,null],fx:[],parts:[],floats:[],decals:[],shake:0,banner:null,cursor:0,hp:[0,0],hpG:[0,0],sflash:null,hitstop:0};
 const UI={screen:'setup',mode:null,cells:[],sel:null,hover:null,plan:[],busy:false,stepIdx:-1,execPlan:null,touch:false,lastToast:0};
-let CFG={frame:'ASSAULT',weapon:'NEON_BLADE',skills:['BLINK','SHIELD'],ult:'COUNTER_RUSH',tone:null};
+let CFG={frame:'ASSAULT',weapon:'NEON_BLADE',skills:['BLINK','BACKSTEP'],ult:'COUNTER_RUSH',tone:null};
 /* COLOR items: one drops after every battle. A tone recolours any frame (accents get the new hue; whites, greys and blacks stay). */
 const TONES={
   CRIMSON:{kana:'クリムゾン',rar:1,h:355,sw:'#ff3048'},  SUNSET:{kana:'サンセット',rar:1,h:24,sw:'#ff8a2a'},
@@ -2475,6 +2604,10 @@ function handleEvent0(type,d){
       refreshHUD();break;}
     case 'heal':V.hp[d.side]=d.hp;floatNum(d.side,'+'+d.amount,'#2dffa8',C*.42);log(tagName(d.side)+' <span class="h">+'+d.amount+' 回復</span>'+(d.tag==='DRAIN'?'（吸血）':''),'p'+d.side);refreshHUD();break;
     case 'block':{const p=unitPx(d.side);addFx({kind:'shieldBreak',px:p.x,py:p.y,dur:560});sparks(p.x,p.y,'#2dffa8',16,4.5,{type:'spark',life:16});V.hitstop=now()+50/SPEED;floatNum(d.side,'BLOCK -'+(d.amount||0),'#2dffa8',C*.34);log(tagName(d.side)+' の SHIELD がダメージを'+(d.amount||0)+'軽減','p'+d.side);refreshHUD();break;}
+    case 'momentumGuard':
+      floatNum(d.side,'GUARD −'+d.amount,'#8dff4a',C*.36);
+      log(tagName(d.side)+' <span class="h">MOMENTUM で '+d.amount+' 軽減</span>','p'+d.side);
+      refreshHUD();break;
     case 'guts':floatNum(d.side,'GUTS!!','#ffe14d',C*.5,{big:true});banner('GUTS!!','HEAVY FRAME ENDURES','#ffe14d',900,awayY(S.units[d.side].y));log(tagName(d.side)+' <span class="w">GUTS発動！HP1で踏みとどまった</span>','p'+d.side);break;
     case 'down':{const p=unitPx(d.side);const u=S.units[d.side];if(vu)vu.glitch=3;
       addFx({kind:'down',px:p.x,py:p.y,color:TEAM[d.side],dur:1100});
@@ -2571,7 +2704,7 @@ function spawnWeaponFx(d){
       d.cells.forEach((c,i)=>{addFx({kind:'burst',x:c.x,y:c.y,color:i%2?'#ffb02a':col,dur:520,delay:280+i*30,small:true});});
       matchTimeout(()=>{V.shake=Math.max(V.shake,11);V.sflash={color:'#ff9a2a',a:.12,t0:now(),dur:200};},280/SPEED);log('CLUSTER <span class="d">十字に炸裂</span>','sys');
       break;
-    case 'void':addFx({kind:'void',x:d.x,y:d.y,color:col,dur:1100});addFx({kind:'cells',cells:d.cells,color:col,dur:720,delay:440});matchTimeout(()=>{V.shake=Math.max(V.shake,13);},440/SPEED);banner('VOID DETONATION','3×3 AREA · '+VOID_BURST+' DMG','#b04dff',900,awayY(d.y));log('SPIKE <span class="d">起爆</span> — 3×3に'+VOID_BURST+'ダメージ、2ターン残留','sys');break;
+    case 'void':addFx({kind:'void',x:d.x,y:d.y,color:col,dur:1100});addFx({kind:'cells',cells:d.cells,color:col,dur:720,delay:440});matchTimeout(()=>{V.shake=Math.max(V.shake,13);},440/SPEED);banner('VOID DETONATION','3×3 AREA · '+d.amount+' DMG','#b04dff',900,awayY(d.y));log('SPIKE <span class="d">起爆</span> — 3×3に'+d.amount+'ダメージ、2ターン残留','sys');break;
     case 'chain':addFx({kind:'chain',x:d.x,y:d.y,k:d.k,path:d.path,hit:d.hit,color:col,dur:620});break;
     case 'shield':addFx({kind:'shieldUp',x:d.x,y:d.y,dur:560});break;
     case 'repair':addFx({kind:'repair',x:d.x,y:d.y,dur:760});break;
@@ -3033,7 +3166,7 @@ function simPlanFor(side,plan){
     const from={x:A.x,y:A.y};
     if(a.type==='move'){if(isFloor(A.x+a.dx,A.y+a.dy)){A.x+=a.dx;A.y+=a.dy;}A.ap+=1;A.mv+=1;}
     else if(a.type==='unfort'){A.ap+=1;A.fort=false;}
-    else if(a.type==='attack'){const W=WEAPONS[u.weapon];A.ap+=W.ap;if(W.kind==='dash'){const k=dirIndex(a.rx,a.ry),dist=Math.max(Math.abs(a.rx),Math.abs(a.ry));let s=0;while(s<dist&&isFloor(A.x+DIR8[k][0]*(s+1),A.y+DIR8[k][1]*(s+1)))s++;A.x+=DIR8[k][0]*s;A.y+=DIR8[k][1]*s;}}
+    else if(a.type==='attack'){const W=weaponFor(u);A.ap+=W.ap;if(W.kind==='dash'){const k=dirIndex(a.rx,a.ry),dist=Math.max(Math.abs(a.rx),Math.abs(a.ry));let s=0;while(s<dist&&isFloor(A.x+DIR8[k][0]*(s+1),A.y+DIR8[k][1]*(s+1)))s++;A.x+=DIR8[k][0]*s;A.y+=DIR8[k][1]*s;}}
     else if(a.type==='skill'){const d=SKILLS[a.key];A.ap+=d.ap||0;used.add(a.key);if(a.key==='FORTIFY')A.fort=true;
       if(a.key==='BLINK'){A.x+=a.rx;A.y+=a.ry;}else if(a.key==='REWIND'){A.x=A.sx;A.y=A.sy;}else if(a.key==='X_RAY')A.xray=true;
       else if(a.key==='SWAP'){
@@ -3757,9 +3890,15 @@ function tagsFor(u,self){
   if(u.shield)t.push(['SHIELD','g']);if(u.stunned)t.push(['STUN','o']);if(u.xray)t.push(['X-RAY','y']);
   if(u.silencedTurn===S.turn)t.push(['SILENCED','m']);else if(u.silencedTurn===S.turn+1)t.push(['SILENCE ▶','m']);
   if(u.nextApMod<0)t.push(['JAM '+u.nextApMod,'m']);if(u.nextApMod>0)t.push(['CHARGE +'+u.nextApMod,'y']);
-  if(u.frame==='HEAVY')t.push([u.gutsUsed?'GUTS USED':'GUTS READY',u.gutsUsed?'d':'g']);
+  if(u.frame==='HEAVY'){
+    const ready=!u.gutsUsed&&(S.classic||u.hp>=GUTS_HP);
+    t.push([ready?'GUTS READY':u.gutsUsed?'GUTS USED':'GUTS OFF',ready?'g':'d']);
+  }
   if(u.frame==='ASSAULT'&&u.alive&&u.hp<=u.maxHp*.4)t.push(['ADRENALINE','o']);
-  if(u.frame==='GHOST'&&u.moveDist>0)t.push(['MOMENTUM +'+momBonus(u.moveDist),'v']);
+  if(u.frame==='GHOST'&&u.moveDist>0){
+    if(u.weapon!=='VOID_SPIKE')t.push(['MOMENTUM +'+momBonus(u.moveDist),'v']);
+    if(!S.classic&&u.moveDist>=2&&!u.guardUsed)t.push(['GUARD −'+GHOST_GUARD,'g']);
+  }
   if(u.fort)t.push(['FORTIFY','g']);if(u.backstep)t.push(['BACKSTEP','g']);if(u.parryUntil>=0)t.push(['PARRY','g']);if(S.smokes&&inSmoke(u))t.push(['IN SMOKE','d']);
   if(u.reflect)t.push(['REFLECT','g']);if(u.anchor)t.push(['ANCHOR','g']);if(u.overclock)t.push(['OVERCLOCK','o']);
   if(u.iron)t.push(['IRON WALL','y']);if(u.counter)t.push(['COUNTER','o']);
@@ -3846,9 +3985,9 @@ function skillState(slot){
 }
 /* Direct hit before the target's defensive effects. Bonuses are per actor. */
 function expectedDmg(){
-  const u=S.units[0],W=WEAPONS[u.weapon],A=simAct();
+  const u=S.units[0],W=weaponFor(u),A=simAct();
   const bonus=u.frame==='GHOST'&&W.kind!=='spike'?momBonus(A.distance):0;
-  return Math.round((W.dmg+bonus)*(A.overclock?OC_MULT:1)*(A.fort?FORT_DEALT:1));
+  return Math.round((W.dmg+bonus)*weaponPower(u.frame,S.classic)*(A.overclock?OC_MULT:1)*(A.fort?FORT_DEALT:1));
 }
 function decoyMode(){return !!(S.decoys&&S.decoys[0])||UI.plan.some(a=>a.type==='ult'&&a.key==='PHANTOM_MIRAGE');}
 function ultState(){
@@ -3865,10 +4004,10 @@ function ultState(){
 function refreshButtons(){
   if(!S)return;
   const u=S.units[0];const planning=S.phase==='plan'&&!UI.busy&&!S.over&&u.alive;const sim=planning?simAct():{ap:0};const bud=planning?budget(u,sim):{ap:0,mv:0};const apLeft=bud.ap;
-  const W=WEAPONS[u.weapon];
-  $('bAtk').title=W.desc;
+  const W=weaponFor(u),info=weaponInfo(W,u.frame,S.classic);
+  $('bAtk').title=info.desc;
   $('bUlt').title=ULTS[u.ult].desc;
-  $('atkN').innerHTML=rb(W.name);$('atkS').innerHTML='<span class="n bit">'+W.ap+'BIT</span> <span class="n dmg">'+(planning?expectedDmg():W.dmg)+'DMG</span>';
+  $('atkN').innerHTML=rb(W.name);$('atkS').innerHTML='<span class="n bit">'+W.ap+'BIT</span> <span class="n dmg">'+(planning?expectedDmg():info.hit)+'DMG</span>';
   const mvLeft=bud.mv;
   if(planning&&sim.fort){$('bMove').disabled=apLeft<1;$('bMoveS').innerHTML='解除 <span class="n bit">1BIT</span>';}
   else{$('bMove').disabled=!planning||apLeft<1||mvLeft<1;$('bMoveS').innerHTML='残り<span class="n cell">'+Math.max(0,Math.min(mvLeft,apLeft))+'マス</span>';}
@@ -3901,15 +4040,17 @@ function showIntel(button){
   const kind=skill?'sk':mode==='ult'?'ult':'atk';
   const own=kind!=='atk'||mode==='atk';
   const key=skill?skill.key:kind==='ult'?me.ult:own?me.weapon:rival.weapon;
-  const def=kind==='sk'?SKILLS[key]:kind==='ult'?ULTS[key]:WEAPONS[key];
-  const id=kind+key+own;
+  const actor=own?me:rival;
+  const def=kind==='sk'?SKILLS[key]:kind==='ult'?ULTS[key]:weaponFor(actor);
+  const info=kind==='atk'?weaponInfo(def,actor.frame,S.classic):def;
+  const id=kind+key+own+actor.frame+S.classic;
   if($('intel').dataset.id===id)return;
   $('intel').dataset.id=id;
   drawMini($('intelGrid'),kind,key);
   $('intelLabel').textContent=own?'YOU':'RIVAL';
   $('intelLabel').style.color=TEAM[own?0:1];
-  $('intelName').textContent=def.name+(kind==='atk'?'  /  '+def.dmg+' DMG':'');
-  $('intelText').innerHTML=fmtNums(def.desc,kind);
+  $('intelName').textContent=def.name+(kind==='atk'?'  /  '+info.hit+' DMG':'');
+  $('intelText').innerHTML=fmtNums(info.desc,kind);
 }
 function setHint(){
   const el=$('hint');if(!el||!S)return;
@@ -3929,9 +4070,10 @@ function setHint(){
   if(UI.mode==='move'){
     const point=UI.sel||UI.hover,cell=point&&UI.cells.find(q=>q.x===point.x&&q.y===point.y);
     if(cell){
-      const cost=cell.path.length,left=budget(u,simAct()).ap-cost;
+      const active=simAct(),cost=cell.path.length,left=budget(u,active).ap-cost;
+      const guard=u.frame==='GHOST'&&!active.isD&&active.distance+cost>=2?' · <b>GUARD −'+GHOST_GUARD+'</b>':'';
       const warning=UI.threat&&threatNow().has(cell.x+','+cell.y)?' <span class="n op">危険</span>':'';
-      el.innerHTML='<b>MOVE</b> '+cost+'マス · <span class="n bit">'+cost+' BIT</span>（残り '+left+'）'+warning+(UI.touch?' 再タップで確定':'');
+      el.innerHTML='<b>MOVE</b> '+cost+'マス · <span class="n bit">'+cost+' BIT</span>（残り '+left+'）'+guard+warning+(UI.touch?' 再タップで確定':'');
       return;
     }
     el.innerHTML=(UI.actor==='d'&&decoyMode()?'<b style="color:#c77dff">分身</b> ':'')+'<b>MOVE</b> — 移動先を選択（このターンあと<span class="n cell">'+budget(u,simAct()).mv+'マス</span>）'+(UI.touch?' タップで確認':'');return;}
@@ -4235,7 +4377,7 @@ function renderPresets(){
       so a whole match fits in a short URL. ── */
 let REC=null,LAST_REPLAY=null;
 function cfgRow(c){return [c.frame,c.weapon,c.skills.slice(0,2),String(c.name||''),String(c.mech||''),String(c.ult||''),String(c.tone||'')];}
-function recStart(seed,c0,c1,mirror){REC={v:8,s:seed>>>0,m:mirror?1:0,c:[cfgRow(c0),cfgRow(c1)],t:[],d:Date.now(),on:NET.on?1:0};}
+function recStart(seed,c0,c1,mirror){REC={v:9,s:seed>>>0,m:mirror?1:0,c:[cfgRow(c0),cfgRow(c1)],t:[],d:Date.now(),on:NET.on?1:0};}
 function encAct(a){const c=a.type==='move'?[0,a.dx,a.dy]:a.type==='attack'?[1,a.rx,a.ry]:a.type==='ult'?[3,a.rx||0,a.ry||0]:a.type==='unfort'?[4]:[2,a.slot,a.rx||0,a.ry||0];if(a.d)c[0]+=10;return c;}
 function decAct(x,cfg){if(!Array.isArray(x)||!x.length||!x.every(v=>Number.isInteger(v)))return null;const t=x[0]%10,dk=x[0]>=10;if(x[0]<0||x[0]>14||x.length!==[3,3,4,3,1][t])return null;if(x.slice(1).some(v=>Math.abs(v)>=N))return null;
   let a=null;if(t===0)a={type:'move',dx:x[1],dy:x[2]};else if(t===1)a={type:'attack',rx:x[1],ry:x[2]};else if(t===3)a={type:'ult',key:cfg.ult||ULT_OF(cfg.frame)[0],rx:x[1]||0,ry:x[2]||0};else if(t===4)a={type:'unfort'};
@@ -4272,7 +4414,7 @@ async function shareReplay(r){
   try{await navigator.clipboard.writeText(url);toast('リプレイURLをコピー（'+url.length+'文字）');}catch(e){prompt('リプレイURL',url);}
 }
 function validReplay(r){
-  if(!r||![7,8].includes(r.v)||!Number.isInteger(r.s)||!Array.isArray(r.c)||r.c.length!==2||!Array.isArray(r.t)||!r.t.length)return false;
+  if(!r||![7,8,9].includes(r.v)||!Number.isInteger(r.s)||!Array.isArray(r.c)||r.c.length!==2||!Array.isArray(r.t)||!r.t.length)return false;
   const configs=r.c.map(c=>Array.isArray(c)&&({frame:c[0],weapon:c[1],skills:c[2],ult:c[5]||undefined}));
   if(!configs.every(validCfg))return false;
   return r.t.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every((plan,i)=>
@@ -4284,7 +4426,7 @@ function startReplay(r){
   const c0=cf(0),c1=cf(1);
   if(NET.on)netLeave(true);
   UI.replay={data:r,i:0,speed:2};SPEED=2;
-  newMatch(r.s>>>0,c0,c1,{mirror:!!r.m,legacy:r.v===7});RIVAL={...c1};
+  newMatch(r.s>>>0,c0,c1,{mirror:!!r.m,replayVersion:r.v});RIVAL={...c1};
   resetBattleUI();UI.busy=true;
   ['setup','result','replays','pro','online'].forEach(id=>{const e=$(id);if(!e)return;if(id==='setup')e.style.display='none';else e.classList.remove('show');});
   $('game').style.display='block';UI.screen='game';$('log').innerHTML='';
@@ -4351,7 +4493,7 @@ function wireEdition(){
    of one browser play for testing.
    ═════════════════════════════════════════════════════════════ */
 const PEERJS_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
-const NET_V=9,TURN_SEC=20,HACK_SEC=15,WAIT_GRACE=45;
+const NET_V=10,TURN_SEC=20,HACK_SEC=15,WAIT_GRACE=45;
 const NET={generation:0,syncs:{},on:false,role:null,link:null,peer:null,code:null,rname:'',rcfg:null,mine:null,theirs:{},deadline:0,tick:null,dropped:false,rematch:{me:false,them:false},name:''};
 function netStatus(t,cls){const el=$('oStat');if(!el)return;el.textContent=t;el.className='lstat'+(cls?' '+cls:'');}
 function loadScript(urls){return new Promise((res,rej)=>{let i=0;const next=()=>{if(i>=urls.length)return rej(new Error('load failed'));const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>res();sc.onerror=()=>{sc.remove();next();};document.head.appendChild(sc);};next();});}
@@ -4660,7 +4802,7 @@ function mgCompute(kind,key){
 const SELF_MG={
   REWIND:{t:'↩',c:'#2dffa8',ghost:{x:1,y:4},arrow:[[3,3],[1,4]]},
   SHIELD:{t:'-35',c:'#3dffa0',hex:true},
-  REPAIR:{t:'+35',c:'#3dffa0'},
+  REPAIR:{t:'+30',c:'#3dffa0'},
   JAMMER:{t:'BIT-3',c:'#ff2a8a',enemy:{x:5,y:1},on:'enemy'},
   SILENCE:{t:'封印',c:'#ff2a8a',enemy:{x:5,y:1},on:'enemy'},
   CHARGE:{t:'+4',c:'#ffe14d',sub:'次ターン'},
@@ -4777,10 +4919,10 @@ const KANA={ASSAULT:'アサルト',HEAVY:'ヘビー',GHOST:'ゴースト',ENGINE
   DEFENSE:'ディフェンス',OFFENSE:'オフェンス',ADRENALINE:'アドレナリン',GUTS:'ガッツ',MOMENTUM:'モメンタム','QUICK LOAD':'クイックロード'};
 function rb(name){const k=KANA[name];return k?'<ruby>'+esc(name)+'<rt>'+k+'</rt></ruby>':esc(name);}
 const STARTERS=[
-  {label:'近づいて斬る',  tip:'迷ったらこれ。BLINKで間合いを詰めて薙ぎ払う',frame:'ASSAULT', weapon:'NEON_BLADE',skills:['BLINK','SHIELD'], ult:'COUNTER_RUSH'},
-  {label:'どっしり殴る',  tip:'硬さで受けて、杭で壁に叩きつける',          frame:'HEAVY',   weapon:'PILE_BNKR', skills:['ANCHOR','REPAIR'],ult:'IRON_WALL'},
-  {label:'動き回って撃つ',tip:'離れて撃ち、危なくなったら巻き戻す',          frame:'GHOST',   weapon:'TWIN_TRIG', skills:['BLINK','REWIND'], ult:'PHANTOM_MIRAGE'},
-  {label:'罠と砲撃',      tip:'壁の向こうから撃ち、地雷で足を止める',        frame:'ENGINEER',weapon:'ARC_MORTAR',skills:['MINE','WALL_GEN'],ult:'ORBITAL_STRIKE'},
+  {label:'近づいて斬る',  tip:'BLINKで近づき、BACKSTEPで反撃に備えて斬る',frame:'ASSAULT', weapon:'NEON_BLADE',skills:['BLINK','BACKSTEP'], ult:'COUNTER_RUSH'},
+  {label:'どっしり殴る',  tip:'HOOKで引き寄せ、杭で壁に叩きつける',          frame:'HEAVY',   weapon:'PILE_BNKR', skills:['HOOK','ANCHOR'],ult:'GIGA_CANNON'},
+  {label:'動き回って撃つ',tip:'壁際の相手を撃ち、REWINDで元の位置へ戻る',          frame:'GHOST',   weapon:'RESONANCE', skills:['BLINK','REWIND'], ult:'PHANTOM_MIRAGE'},
+  {label:'罠と砲撃',      tip:'地雷と壁で進路を絞り、1手先を狙って砲撃',        frame:'ENGINEER',weapon:'HOWITZER',skills:['MINE','WALL_GEN'],ult:'ORBITAL_STRIKE'},
 ];
 let skillSlot=1;
 function showTab(i){
@@ -4867,7 +5009,7 @@ function buildSetup(){
   const wEl=$('cWeapons');wEl.innerHTML='';
   for(const [k,w] of Object.entries(WEAPONS)){
     const b=document.createElement('button');b.className='card';b.dataset.k=k;
-    b.innerHTML='<span class="in"><canvas class="mg" width="140" height="140"></canvas><span class="cn">'+rb(w.name)+'<span class="ctag '+({近接:'wm',射撃:'wr',特殊:'wx'}[w.cat]||'self')+'">'+w.cat+'</span></span><span class="cm">'+fmtStat([['BIT',w.ap,'bit'],['DMG',w.dmg,'dmg'],['RNG',(w.range>=99?'∞':w.range),'cell']])+'</span><span class="cp">'+fmtNums(w.desc,'atk')+'</span><span class="rt">'+w.rtag+'</span></span>';
+    b.innerHTML='<span class="in"><canvas class="mg" width="140" height="140"></canvas><span class="cn">'+rb(w.name)+'<span class="ctag '+({近接:'wm',射撃:'wr',特殊:'wx'}[w.cat]||'self')+'">'+w.cat+'</span></span><span class="cm"></span><span class="cp"></span><span class="rt">'+w.rtag+'</span></span>';
     b.dataset.cat=w.cat;b.onclick=()=>{CFG.weapon=k;refreshSetup();};wEl.appendChild(b);drawMini(b.querySelector('canvas.mg'),'atk',k,w.color);
   }
   const sEl=$('cSkills');sEl.innerHTML='';
@@ -4898,7 +5040,14 @@ function drawFrameThumbs(){
 }
 function refreshSetup(){
   document.querySelectorAll('#cFrames .card').forEach(b=>b.classList.toggle('sel',b.dataset.k===CFG.frame));
-  document.querySelectorAll('#cWeapons .card').forEach(b=>b.classList.toggle('sel',b.dataset.k===CFG.weapon));
+  document.querySelectorAll('#cWeapons .card').forEach(b=>{
+    b.classList.toggle('sel',b.dataset.k===CFG.weapon);
+    if(b.dataset.frame===CFG.frame)return;
+    b.dataset.frame=CFG.frame;
+    const w=WEAPONS[b.dataset.k],info=weaponInfo(w,CFG.frame);
+    b.querySelector('.cm').innerHTML=fmtStat([['BIT',w.ap,'bit'],['DMG',info.hit,'dmg'],['RNG',w.range>=99?'∞':w.range,'cell']]);
+    b.querySelector('.cp').innerHTML=fmtNums(info.desc,'atk');
+  });
   document.querySelectorAll('#cSkills .card').forEach(b=>{const i=CFG.skills.indexOf(b.dataset.k);b.classList.toggle('sel',i>=0);const o=b.querySelector('.ord');if(o)o.textContent=i>=0?String(i+1):'';});
   if(!ULTS[CFG.ult]||ULTS[CFG.ult].frame!==CFG.frame)CFG.ult=ULT_OF(CFG.frame)[0];
   {const uEl=$('cUlts');if(uEl){uEl.innerHTML='';for(const k of ULT_OF(CFG.frame)){const d=ULTS[k];const b=document.createElement('button');b.className='card'+(k===CFG.ult?' sel':'');b.dataset.k=k;
@@ -4914,7 +5063,8 @@ function refreshSetup(){
   $('pvRole').textContent=f.role;
   $('pvHp').style.width=(f.hp/200*100)+'%';$('pvHpN').textContent=f.hp;
   $('pvAp').style.width=(f.mv/8*100)+'%';$('pvApN').textContent=f.mv;
-  $('pvDmg').style.width=(Math.max(8,w.dmg)/50*100)+'%';$('pvDmgN').textContent=w.dmg;
+  const hit=weaponInfo(w,CFG.frame).hit;
+  $('pvDmg').style.width=(Math.max(8,hit)/50*100)+'%';$('pvDmgN').textContent=hit;
   $('pvPas').innerHTML='<b>['+rb(f.passive)+']</b><br>'+fmtNums(f.pdesc,'fr');
   $('pvW').innerHTML=rb(w.name);drawMini($('pvMg'),'atk',CFG.weapon,w.color);
   $('pvS0').innerHTML=CFG.skills[0]?rb(SKILLS[CFG.skills[0]].name):'—';$('pvS1').innerHTML=CFG.skills[1]?rb(SKILLS[CFG.skills[1]].name):'—';$('pvU').innerHTML='★ '+rb(ULTS[CFG.ult].name);
