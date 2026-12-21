@@ -5,17 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ROBOT BATTLE: NEON PHANTOM</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath fill='%2304edff' d='M0 38 15 8h11l10 17L45 8h11L41 38H30L20 21l-9 17z'/%3E%3Cpath fill='%23ff307d' d='m47 38 12-24 5 9-7 15z'/%3E%3C/svg%3E">
-<meta name="description" content="エイムも反射神経もいらない。予約して、同時に動く。読み合いで殴り合うネオン・ロボット対戦。ブラウザでそのまま遊べて、ルームコードで友達とオンライン対戦。">
+<meta name="description" content="エイムも反射神経もいらない。予約して、同時に動く。全6作戦のキャンペーンと、読み合いが決め手のロボット対戦。ブラウザでそのまま遊べて、ルームコードで友達とオンライン対戦。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ROBOT BATTLE: NEON PHANTOM">
-<meta property="og:description" content="予約して、同時に動く。読み合いで殴り合うネオン・ロボット対戦。ルームコードで友達とオンライン対戦。">
+<meta property="og:description" content="予約して、同時に動く。全6作戦のキャンペーンと、読み合いが決め手のロボット対戦。ルームコードで友達とオンライン対戦。">
 <meta property="og:image" content="https://rubkbktr.github.io/neon-phantom/og.png">
 <meta property="og:url" content="https://rubkbktr.github.io/neon-phantom/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04050b">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/skyline.png">
 <style>
 :root{
   --bg:#04050b;--panel:#0a0f20;--panel2:#0f1630;--line:#1d2e54;
@@ -447,15 +445,9 @@ header.title{position:relative}
 .rt::after{color:var(--c);animation:gl2 2s infinite steps(1)}
 .rs{margin-top:10px;font-size:14px;color:var(--dim)}
 .tone{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
-.tone>span{font:700 9px var(--fo);letter-spacing:.2em;color:var(--dim);width:44px;flex:none}
-.tone em{font:400 13px var(--fv);color:var(--dim);font-style:normal;margin-left:auto}
 .tone b{font:700 11px var(--fo);letter-spacing:.1em;color:#fff}
 .tone .sw{cursor:default;flex:none}
-.sws{display:flex;flex-wrap:wrap;gap:4px}
 .sw{width:18px;height:18px;border:1px solid rgba(255,255,255,.18);cursor:pointer;padding:0;position:relative}
-.sw.on{outline:2px solid #fff;outline-offset:1px}
-.sw.lock{background:repeating-linear-gradient(45deg,#121a30 0 3px,#0b1020 3px 6px)!important;cursor:default;opacity:.6}
-.sw.r3::after{content:'';position:absolute;inset:-3px;border:1px solid #ffd23a;pointer-events:none}
 .rdrop{display:flex;align-items:center;gap:12px;margin:-4px 0 16px;padding:10px 12px;background:rgba(255,255,255,.04);border-left:3px solid var(--rc,#9fb3d6);text-align:left}
 .rdrop canvas{width:88px;height:88px;flex:none;image-rendering:pixelated}
 .rdrop .rk{font:700 10px var(--fo);letter-spacing:.2em;color:var(--rc)}
@@ -848,14 +840,80 @@ header.title{position:relative}
 @media(max-height:380px){.split #ctrl .btn>.in{min-height:35px}}
 
 </style>
+<link rel="stylesheet" href="arcade.css">
 </head>
 <body>
 <div id="bgfx"></div>
 
+<!-- Main menu and solo play -->
+<main id="home" class="screen" aria-label="メインメニュー">
+  <div class="horizon"></div><div id="embers" aria-hidden="true"></div>
+  <div class="landing">
+    <div class="topline">
+      <button id="pilotBtn" class="pilotBtn" aria-label="パイロット戦績">
+        <canvas id="pilotPic" width="96" height="96"></canvas>
+        <span><small id="pilotRank"></small><b id="pilotLabel"></b><i><u id="pilotBar"></u></i></span>
+        <span data-symbol="right"></span>
+      </button>
+      <button id="audioBtn" class="squareBtn" aria-label="サウンド"></button>
+      <button id="preferencesBtn" class="squareBtn" aria-label="設定" data-symbol="gear"></button>
+    </div>
+    <div class="selection">
+      <h1><img src="assets/title.svg" alt="NEON PHANTOM"><span>ネオンファントム</span></h1>
+      <nav id="playMenu" aria-label="ゲームモード">
+        <button id="missionBtn" class="lit"><i data-symbol="mission"></i><b>キャンペーン</b><small>CAMPAIGN</small><i data-symbol="arrows"></i></button>
+        <button id="freeBtn"><i data-symbol="duel"></i><b>フリーバトル</b><small>FREE BATTLE</small><i data-symbol="arrows"></i></button>
+        <button id="versusBtn"><i data-symbol="network"></i><b>オンライン対戦</b><small>ONLINE</small><i data-symbol="arrows"></i></button>
+        <button id="lessonBtn"><i data-symbol="target"></i><b>操作訓練</b><small>TRAINING</small><i data-symbol="arrows"></i></button>
+      </nav>
+    </div>
+    <footer class="gameFoot">
+      <div><button id="historyBtn"><i data-symbol="replay"></i>リプレイ</button><button id="rulesBtn"><i data-symbol="book"></i>遊び方</button></div>
+      <span class="guide"><kbd>↑</kbd><kbd>↓</kbd> 選択　<kbd>ENTER</kbd> 決定</span>
+    </footer>
+  </div>
+</main>
+<section id="missions" class="screen" hidden aria-labelledby="campaignTitle">
+  <div class="opCenter">
+    <header class="pageTop"><button class="backBtn" id="missionBack" data-symbol="left" aria-label="タイトルに戻る"></button>
+      <h2 id="campaignTitle">CAMPAIGN <span>キャンペーン</span></h2>
+      <b id="totalStars"></b>
+    </header>
+    <div class="operations">
+      <nav id="route" aria-label="ステージ"></nav>
+      <article id="brief">
+        <div class="targetCard">
+          <div class="targetSky"></div>
+          <div class="callsign"><small id="operationId"></small><h3 id="sector"></h3>
+            <p id="operationStory"></p></div>
+          <canvas id="boss" width="432" height="408"></canvas>
+          <span id="targetName"></span>
+        </div>
+        <div class="briefInfo">
+          <div><canvas id="miniBoard" width="168" height="168"></canvas><div><b id="enemyKit"></b><p id="tactic"></p></div></div>
+          <ul id="medals"></ul>
+          <div id="missionBuild"></div>
+          <div class="pair">
+            <button class="action outline" id="refit"><i data-symbol="wrench"></i>装備変更</button>
+            <button class="action launch" id="launch">出撃する<i data-symbol="arrows"></i></button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+<div id="consoleBox" class="ovl" role="dialog" aria-modal="true" aria-labelledby="consoleTitle">
+  <div class="consoleBody">
+    <header class="pageTop"><h2 id="consoleTitle"></h2><button class="backBtn" id="consoleClose" data-symbol="close" aria-label="閉じる"></button></header>
+    <div id="consoleContent"></div>
+  </div>
+</div>
+
 <!-- ══ SETUP ══ -->
-<div id="setup" class="screen">
+<div id="setup" class="screen" hidden>
   <div class="wrap">
     <header class="title">
+      <button class="backBtn" id="hangarBack" aria-label="戻る" data-symbol="left"></button>
       <h1><svg aria-hidden="true" viewBox="0 0 64 48"><path fill="#04edff" d="M0 38 15 8h11l10 17L45 8h11L41 38H30L20 21l-9 17z"/><path fill="#ff307d" d="m47 38 12-24 5 9-7 15zM6 8h5L3 24z"/></svg>
         <span>NEON <em>PHANTOM</em></span></h1>
       <nav>
@@ -870,7 +928,7 @@ header.title{position:relative}
         <div class="bay">
           <div class="pvhead"><span id="pvSerial"></span><strong id="pvModel"></strong><span id="pvRole"></span></div>
           <canvas id="pv" width="800" height="640"></canvas>
-          <div class="tone"><i class="sw" id="toneSw"></i><b id="toneName">ORIGINAL</b></div>
+          <button class="tone" id="paintBtn" title="機体カラーを変更"><i class="sw" id="toneSw"></i><b id="toneName">ORIGINAL</b><i data-symbol="paint"></i></button>
           <button id="pvTg">詳細 ▾</button>
         </div>
         <div class="readout">
@@ -893,7 +951,7 @@ header.title{position:relative}
             <div class="pvpas" id="pvPas"></div>
         <div class="pvmg"><canvas id="pvMg" width="252" height="252"></canvas><div class="mgleg"><span><i class="s"></i>自分</span><span><i class="o"></i>狙えるマス</span><span><i class="m"></i>当たる範囲（例：右を狙った時）</span><span><i class="b"></i>爆風・追加ダメージ</span><span><i class="w"></i>壁</span></div></div>
 
-            <p>機体の色は試合後に変更できます</p>
+            <p>獲得したカラーは機体下の色名からいつでも選べます。</p>
           </div>
         </div>
       </div></section>
@@ -912,6 +970,9 @@ header.title{position:relative}
         <div id="starterBlock"><h3>QUICK SET <small>おすすめ構成</small></h3><div class="starters" id="cStarters"></div></div>
         <div class="sect" data-fold="legend"><h3 class="fold"><span class="fi">▸</span>LEGEND<i>色と図の見方</i></h3><div class="nleg">数値の色：<span class="n dmg">ダメージ</span><span class="n hp">HP・回復・防御</span><span class="n cell">マス・射程</span><span class="n bit">BIT</span><span class="n turn">ターン・CD</span><span class="n me">自分</span><span class="n op">相手</span></div><div class="legline"><span><i class="s"></i>自分</span><span><i class="o"></i>狙えるマス</span><span><i class="m"></i>当たる範囲（例）</span><span><i class="b"></i>爆風・追加</span><span><i class="w"></i>壁</span><span><i class="e"></i>相手</span></div></div>
       </section>
+    </div>
+    <div class="opFoot"><b id="opHeading"></b><button class="action outline" id="opReturn">作戦に戻る</button>
+      <button class="action launch" id="opStart">この装備で出撃<i data-symbol="arrows"></i></button>
     </div>
     <div class="sfoot">
       <div class="rivalline"><div>NEXT RIVAL <b id="rivalName">???</b></div>
@@ -952,7 +1013,7 @@ header.title{position:relative}
       </div>
       <div class="plate" id="bwrap"><div class="in">
         <canvas id="board"></canvas>
-        <div id="hint"></div><i id="tbar"></i><div id="cdown"></div>
+        <div id="hint" aria-live="polite"></div><i id="tbar"></i><div id="cdown"></div>
 
       </div></div>
       <div class="plate" id="qbar"><div class="in">
@@ -1008,6 +1069,7 @@ header.title{position:relative}
       <div><span>DEALT</span><b id="rDealt">0</b></div>
       <div><span>TAKEN</span><b id="rTaken">0</b></div>
     </div>
+    <div id="arcResult" class="arcResult" hidden></div>
     <div class="rdrop" id="rDrop" hidden></div>
     <div class="rbtns">
       <button class="btn b-exec" id="bRematch"><span class="in"><span class="bt">REMATCH</span><span class="bs">同じ相手・新マップ</span></span></button>
@@ -1017,6 +1079,7 @@ header.title{position:relative}
       <button class="btn b-dim" id="bWatch"><span class="in"><span class="bt">▶ REPLAY</span><span class="bs">この試合を見る</span></span></button>
       <button class="btn b-dim" id="bShare"><span class="in"><span class="bt">SHARE ⧉</span><span class="bs">リプレイURL <i class="pro">PRO</i></span></span></button>
     </div>
+    <button id="returnTitle">タイトルに戻る</button>
   </div></div>
 </div>
 
@@ -1078,6 +1141,9 @@ header.title{position:relative}
     <p>まずは <b>MOVE</b> で移動先を選び、武器ボタンで攻撃するマスを選ぼう。<b>EXECUTE</b> で予約をまとめて実行。空のまま実行すると待機します。</p>
     <p>スマホはマスをタップして確認し、同じマスをもう一度タップして予約。PCはクリックで予約。矢印キーで照準を動かし、Space で予約できます。予約欄の手を押すと、その手以降を取り消せます。</p>
     <p>相手ファントムのHPを0にして<b>強制ログアウト</b>させたら勝ち。</p>
+    <h4>キャンペーンと記録</h4>
+    <p>操作訓練とキャンペーンは時間無制限です。勝つと次のステージに進めます。勝利時のターン数と残りHPで追加の星を獲得できます。条件は別々の勝利で達成しても構いません。</p>
+    <p>対戦を終えると、出撃した機体の新しい色と経験値を獲得。格納庫の色名を押すと交換できます。戦績と実績はタイトル左上の機体アイコンで確認できます。レベルや色は機体性能に影響しません。</p>
     <h4>ターンの流れ</h4>
     <ul>
       <li><b>PLAN</b>：通常<b>20秒</b>。CPU戦では無制限も選べます。毎ターン全員<b>8BIT</b>（行動エネルギー）を使って行動を予約。移動は1マス1BITで、フレームごとに<b>1ターンの移動上限</b>がある（ASSAULT 5／HEAVY 3／ENGINEER 4／GHOST 8）。相手も裏で同時に予約している。半透明のゴーストが予約後の位置。</li>
@@ -1138,10 +1204,13 @@ header.title{position:relative}
   <div class="plate help lobby"><div class="in">
     <h2 id="menuHeading">BATTLE MENU</h2>
     <p id="menuInfo"></p>
+    <div id="missionIntel" hidden></div>
     <div class="option">効果音<button id="menuSound"></button></div>
+    <div class="option">BGM<button id="menuMusic"></button></div>
     <div class="option" id="speedOption">CPU戦の演出速度<button id="menuSpeed"></button></div>
     <div class="option" id="timeOption">CPU戦の制限時間<button id="menuTime"></button></div>
     <div class="x">
+      <button id="menuRetry" class="btn b-cyan" hidden><span class="in">やり直す</span></button>
       <button id="menuLeave" class="btn b-mag"><span class="in">対戦をやめる</span></button>
       <button id="menuResume" class="btn b-exec"><span class="in">ゲームに戻る</span></button>
     </div>
@@ -1150,6 +1219,7 @@ header.title{position:relative}
 <div id="vign"></div>
 <div id="scan"></div>
 
+<script src="arcade.js"></script>
 <script>
 'use strict';
 /* ═════════════════════════════════════════════════════════════
@@ -2443,17 +2513,11 @@ const TONES={
   NEGATIVE:{kana:'ネガティブ',rar:3,neg:true,sw:'#e6ff3a'}, HOLO:{kana:'ホログラム',rar:3,holo:true,sw:'linear-gradient(135deg,#ff5ab4,#ffe14d,#3dff9a,#3db4ff,#b45aff)'},
 };
 const RARITY=[null,{n:'COMMON',w:10,c:'#9fb3d6'},{n:'RARE',w:4,c:'#3db4ff'},{n:'EPIC',w:1,c:'#ffd23a'}];
-/* each frame keeps exactly one colour; a re-roll after a battle replaces it (the old one is gone) */
+/* Equipped paint is separate from the permanent collection. */
 function frameTones(){const o=store('ftone');return o&&typeof o==='object'?o:{};}
 function toneOfFrame(f){return validTone(frameTones()[f]);}
 function setFrameTone(f,k){const o=frameTones();if(k)o[f]=k;else delete o[f];store('ftone',o);}
 function validTone(k){return typeof k==='string'&&Object.hasOwn(TONES,k)?k:null;}
-/* weighted pick, never the colour you already have; ORIGINAL is in the pool as a common */
-function rollTone(cur){
-  const pool=['',...Object.keys(TONES)].filter(k=>k!==(cur||''));
-  const w=k=>k?RARITY[TONES[k].rar].w:RARITY[1].w;let tot=0;for(const k of pool)tot+=w(k);
-  let r=Math.random()*tot;for(const k of pool){r-=w(k);if(r<=0)return k||null;}return pool[0]||null;
-}
 function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
   if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return [h,s,l];}
 function hsl2rgb(h,s,l){h=((h%360)+360)%360/360;if(!s){const v=l*255;return [v,v,v];}const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
@@ -3825,11 +3889,12 @@ function drawHeadroom(g,t){
   const lg=g.createLinearGradient(0,0,0,TOP);lg.addColorStop(0,'rgba(4,8,20,0)');lg.addColorStop(1,'rgba(10,20,44,.9)');g.fillStyle=lg;g.fillRect(0,0,BW,TOP);
   g.fillStyle='rgba(0,240,255,.35)';g.fillRect(0,TOP-1,BW,1);
   const x=(t*.08)%(BW+80)-40;const hg=g.createLinearGradient(x-40,0,x+40,0);hg.addColorStop(0,'rgba(0,240,255,0)');hg.addColorStop(.5,'rgba(160,250,255,.8)');hg.addColorStop(1,'rgba(0,240,255,0)');g.fillStyle=hg;g.fillRect(x-40,TOP-1.5,80,2);
-  g.font='600 '+Math.max(8,Math.round(TOP*.34))+'px Orbitron,DotGothic16';g.textBaseline='middle';g.fillStyle='rgba(112,136,173,.55)';
-  g.textAlign='left';g.fillText('ARENA '+N+'×'+N,6,TOP*.5);g.textAlign='right';g.fillText(S?('SEED '+(S.seed>>>0).toString(16).toUpperCase().slice(-6)):'',BW-6,TOP*.5);
+  g.font='600 '+Math.max(8,Math.round(TOP*.34))+'px Orbitron,DotGothic16';g.textBaseline='middle';g.fillStyle=Arcade.header?'#acc6e7':'rgba(136,160,195,.8)';
+  g.textAlign='left';g.fillText(Arcade.header||'ARENA '+N+'×'+N,6,TOP*.5);g.textAlign='right';g.fillText(Arcade.story()?'★ '+Arcade.stage.turns+'T / HP '+Arcade.stage.hp+'%':Arcade.training()?'STEP '+S.turn+' / 2':S?('SEED '+(S.seed>>>0).toString(16).toUpperCase().slice(-6)):'',BW-6,TOP*.5);
 }
 function renderGame(t,dt){
   if(!S||!S.units||!S.units[0]||!S.units[1]||!bctx||!V.u[0]||!V.u[1]||!board.width)return;
+  if(Arcade.reduced){V.shake=0;V.sflash=null;}
   const frozen=now()<(V.hitstop||0);const pdt=frozen?0:dt*SPEED;
   for(let s=0;s<2;s++){const vu=V.u[s];const k=Math.min(1,pdt*vu.spd);vu.x+=(vu.tx-vu.x)*k;vu.y+=(vu.ty-vu.y)*k;
     vu.ox*=Math.max(0,1-pdt*12);vu.oy*=Math.max(0,1-pdt*12);vu.flash=Math.max(0,vu.flash-dt*5);vu.glitch=Math.max(0,vu.glitch-dt*3.2);vu.sq=Math.max(0,vu.sq-pdt*5);
@@ -3848,10 +3913,10 @@ function renderGame(t,dt){
   drawPlanning(g,t);drawUnits(g,t,pdt);drawUnitBuffs(g,t);drawFxAll(g,t);drawParticles(g,pdt);drawAmbient(g,pdt,t);drawFloats(g);
   g.restore();
   drawBanner(g);
-  bloomPass();
+  if(!Arcade.reduced)bloomPass();
   g.setTransform(DPR,0,0,DPR,0,TOP*DPR);
-  vignette(g);
-  if(V.sflash){const q=(now()-V.sflash.t0)/((V.sflash.dur||260)/SPEED);if(q>=1)V.sflash=null;else{g.save();g.globalCompositeOperation='lighter';g.fillStyle=hexA(V.sflash.color,V.sflash.a*(1-q));g.fillRect(0,0,BW,BW);g.restore();}}
+  vignette(g);Arcade.guideCell(g,t);
+  if(V.sflash&&!Arcade.reduced){const q=(now()-V.sflash.t0)/((V.sflash.dur||260)/SPEED);if(q>=1)V.sflash=null;else{g.save();g.globalCompositeOperation='lighter';g.fillStyle=hexA(V.sflash.color,V.sflash.a*(1-q));g.fillRect(0,0,BW,BW);g.restore();}}
 }
 
 /* ═════════════════════════════════════════════════════════════
@@ -3869,7 +3934,7 @@ function layout(){
   const overhead=split?0:controls.reduce((h,el)=>h+el.offsetHeight,0)+controls.length*parseFloat(getComputedStyle($('col')).rowGap);
   const height=vh-chrome-overhead-$('hint').offsetHeight-3;
   const available=split?vw-32-Math.min(446,Math.max(304,vw*.4)):$('col').clientWidth;
-  const width=Math.max(224,Math.min(760,available,Math.floor(height*N/(N+.5))+2));
+  const width=Math.max(190,Math.min(760,available,Math.floor(height*N/(N+.5))-2));
   stage.style.setProperty('--arena',width+'px');
   stage.style.setProperty('--panel-width',Math.min(500,vw-width-32)+'px');
   const inner=$('bwrap').firstElementChild.clientWidth;
@@ -3922,7 +3987,8 @@ function refreshHUD(){
   const u0=S.units[0],u1=S.units[1];
   $('h0n').innerHTML=u0.mech?esc(u0.mech):rb(u0.frame);$('h1n').innerHTML=u1.mech?esc(u1.mech):rb(u1.frame);
   const detail=$('hud').classList.contains('detail');
-  $('h1call').textContent=detail?u1.name+(NET.on||UI.replay?'':' · CPU '+cpuLevel()):WEAPONS[u1.weapon].name+' · '+(NET.on||UI.replay?u1.name:'CPU '+cpuLevel());
+  const showName=NET.on||UI.replay||Arcade.training()||Arcade.story();
+  $('h1call').textContent=detail?u1.name+(showName?'':' · CPU '+cpuLevel()):WEAPONS[u1.weapon].name+' · '+(showName?u1.name:'CPU '+cpuLevel());
   $('h0eq').innerHTML='<b>'+rb(WEAPONS[u0.weapon].name)+'</b> · '+u0.skills.map(s=>rb(SKILLS[s.key].name)).join(' / ');
   $('h1eq').innerHTML='<b>'+rb(WEAPONS[u1.weapon].name)+'</b> · '+u1.skills.map(s=>u1.revealed.includes(s.key)?rb(SKILLS[s.key].name):'???').join(' / ');
   for(let s=0;s<2;s++){$('h'+s+'tg').innerHTML=tagsFor(S.units[s],s===0).map(([n,c])=>'<span class="tg '+c+'">'+n+'</span>').join('');}
@@ -4055,6 +4121,7 @@ function showIntel(button){
 function setHint(){
   const el=$('hint');if(!el||!S)return;
   showIntel();
+  if(Arcade.guide())return;
   if(S.phase==='exec'&&el.classList.contains('live'))return;
   el.classList.remove('live');
   if(S.over){el.innerHTML='<b>MATCH OVER</b>';return;}
@@ -4065,6 +4132,11 @@ function setHint(){
   if(!UI.mode&&UI.plan.length&&!decoyMode()&&!UI.hack){
     const n=budget(u,simAct()).ap;
     el.innerHTML='<b>'+UI.plan.length+'手</b> 予約済み · 残り <span class="n bit">'+n+' BIT</span>　'+(n?'手を押すと以降を取り消し':'EXECUTE で実行');return;
+  }
+  if(!UI.mode&&!UI.hack&&!decoyMode()&&UI.recap&&!UI.replay){
+    const {turn,dealt,taken}=UI.recap;
+    el.innerHTML='<span class="turnRecap"><b>TURN '+pad2(turn)+'</b><span>与ダメージ <strong>'+dealt+'</strong></span><span>被ダメージ <strong>'+taken+'</strong></span></span>';
+    return;
   }
   if(!UI.mode){el.innerHTML=UI.hack?'<b style="color:var(--g)">SYSTEM HACK</b> — 相手の予約が丸見え。組み直して <b>EXECUTE ▶▶</b>':decoyMode()?(UI.actor==='d'?'<b style="color:#c77dff">分身を操作中</b> — 予約した行動は分身が行う（BIT各自-2）。<b>★</b>で本体に戻る':'<b style="color:#c77dff">MIRAGE</b> — <b>★</b>で本体／分身を切り替えて、それぞれ行動を予約 → <b>EXECUTE ▶▶</b>'):'移動先を選ぶ → 武器で照準 → <b>EXECUTE</b>';return;}
   if(UI.mode==='move'){
@@ -4098,6 +4170,7 @@ function enterMode(mode){
   if(UI.replay)return;
   if(!S||S.phase!=='plan'||UI.busy||S.over)return;
   if(UI.mode===mode){exitMode();return;}
+  if(!Arcade.permit(mode))return;
   const u=S.units[0];if(!u.alive)return;
   if(mode==='ult'&&decoyMode()){UI.actor=UI.actor==='d'?'b':'d';exitMode();afterPlanChange();toast(UI.actor==='d'?'分身の行動を予約':'本体の行動を予約');return;}
   const sim=simAct();const bud=budget(u,sim),apLeft=bud.ap;let cells=[],tgt=null,range=0;
@@ -4136,7 +4209,7 @@ function exitMode(){UI.mode=null;UI.cells=[];UI.sel=null;UI.tgt=null;refreshButt
 /* actions entered while the twin is selected belong to the twin */
 function tagAct(a){if(UI.actor==='d'&&decoyMode())a.d=1;return a;}
 function commitCell(c){
-  if(!UI.mode)return;
+  if(!UI.mode||!Arcade.permit(UI.mode,c))return;
   const u=S.units[0];const sim=simAct();
   if(UI.mode==='move'){const cell=UI.cells.find(q=>q.x===c.x&&q.y===c.y);if(!cell)return;const grp=now()+Math.random();
     for(const d of cell.path)UI.plan.push(tagAct({type:'move',dx:d[0],dy:d[1],_grp:grp}));}
@@ -4159,6 +4232,7 @@ function onBoardTap(c,touch){
       if(!UI.mode||c.x===sim.x&&c.y===sim.y)return;
     }
   }
+  if(!Arcade.permit(UI.mode,c))return;
   const ok=UI.cells.some(q=>q.x===c.x&&q.y===c.y);
   if(!ok){UI.sel=null;setHint();toast('範囲外');return;}
   if(touch&&!(UI.sel&&UI.sel.x===c.x&&UI.sel.y===c.y)){
@@ -4187,7 +4261,10 @@ function resetPlan(){if(!S||S.phase!=='plan'||UI.busy)return;UI.plan=[];if(!S.de
 function finishMatch(){
   UI.deadline=0;UI.hack=null;
   const a=S.units[0].alive,b=S.units[1].alive;
-  if(!UI.replay)recFinish(a&&!b?'win':!a&&b?'lose':'draw');
+  if(!UI.replay){
+    const kind=a&&!b?'win':!a&&b?'lose':'draw';
+    recFinish(kind);Arcade.record(kind);
+  }
   S.over=true;S.phase='over';refreshAll();matchTimeout(()=>showResult(a&&!b?'win':!a&&b?'lose':'draw'),1500/SPEED);
 }
 function matchTimeout(fn,ms){
@@ -4195,14 +4272,15 @@ function matchTimeout(fn,ms){
   return setTimeout(()=>{if(S===match)fn();},ms);
 }
 function resetBattleUI(){
-  UI.execPlan=null;UI.stepIdx=-1;
+  Arcade.battle();
+  UI.execPlan=null;UI.stepIdx=-1;UI.recap=null;
   Object.assign(UI,{plan:[],mode:null,cells:[],sel:null,hover:null,actor:'b',hack:null,deadline:0,pausedMs:null,clockSec:TURN_SEC,_thrKey:null});
   $('game').scrollTop=0;$('hud').classList.remove('detail');$('toast').classList.remove('show');
   clearTimeout(UI._ci);$('cutin').className='';
 }
 function planClock(sec=TURN_SEC){
   UI.clockSec=sec;UI.pausedMs=null;
-  UI.deadline=(UI.replay||NET.on||store('untimed'))?0:Date.now()+sec*1000;
+  UI.deadline=(Arcade.story()||Arcade.training()||UI.replay||NET.on||store('untimed'))?0:Date.now()+sec*1000;
   syncPause();
 }
 function syncPause(){
@@ -4217,6 +4295,7 @@ function hideDialogs(){
 }
 function pauseMessage(){
   if(!S||UI.replay)return '';
+  if(Arcade.story()||Arcade.training())return Arcade.header+'　時間無制限';
   if(NET.on)return 'オンライン対戦中も制限時間は進みます。';
   return store('untimed')?'CPU戦・時間無制限':'CPU戦の予約タイマーを一時停止中';
 }
@@ -4231,9 +4310,10 @@ function wireMenu(){
   $('bHelpClose').onclick=$('menuResume').onclick=hideDialogs;
   for(const id of ['help','battleMenu'])$(id).onclick=e=>{if(e.target.id===id)hideDialogs();};
   const updateMenu=()=>{
-    $('menuInfo').textContent=pauseMessage();
+    $('menuInfo').textContent=pauseMessage();Arcade.missionInfo();
     $('menuSound').textContent=UI.sound?'ON':'OFF';
-    $('timeOption').hidden=$('speedOption').hidden=NET.on||!!UI.replay;
+    $('speedOption').hidden=NET.on||!!UI.replay;
+    $('timeOption').hidden=NET.on||!!UI.replay||Arcade.story()||Arcade.training();
     $('menuSpeed').textContent='×'+SPEED;
     $('menuTime').textContent=store('untimed')?'無制限':'20秒';
   };
@@ -4241,7 +4321,7 @@ function wireMenu(){
     if(UI.replay){$('rbExit').click();return;}
     $('battleMenu').classList.add('show');syncPause();updateMenu();
   };
-  $('menuLeave').onclick=()=>{if(S.over||confirm('対戦を中断してロードアウトに戻りますか？'))toSetup();};
+  $('menuLeave').onclick=()=>{if(S.over||confirm('対戦を中断して戻りますか？'))toSetup();};
   $('menuSound').onclick=()=>{$('bSound').click();updateMenu();};
   $('menuSpeed').onclick=()=>{SPEED=SPEED===1?2:1;store('fast',SPEED===2);updateMenu();};
   $('menuTime').onclick=()=>{$('bClock').click();if(S.phase==='plan')planClock(UI.hack?HACK_SEC:TURN_SEC);updateMenu();};
@@ -4275,12 +4355,14 @@ async function finishHack(){
 async function executeTurn(){
   if(UI.replay)return;
   if(!S||S.phase!=='plan'||UI.busy||S.over)return;
+  if(!Arcade.permit('exec'))return;
   sound('exec');
   if(UI.hack)return finishHack();
   if(NET.on)return netExecute();
   exitMode();UI.busy=true;UI.deadline=0;
   const match=S;
-  const p0=sanitizePlan(0,UI.plan.slice());let p1=sanitizePlan(1,aiPlan(1,{level:cpuLevel()}));
+  const p0=sanitizePlan(0,UI.plan.slice());
+  let p1=Arcade.training()?(S.turn===1?[]:[{type:'attack',rx:-1,ry:0}]):sanitizePlan(1,aiPlan(1,{level:cpuLevel()}));
   const h0=isHack(p0),h1=isHack(p1);
   if(h1&&!h0){S.phase='wait';refreshAll();await hackedSequence(1);if(S!==match)return;
     const end=simPlanFor(0,p0);p1=sanitizePlan(1,[HACK_MARK(),...aiPlan(1,{opPos:{x:end.x,y:end.y},noUlt:true,knownOp:p0,level:cpuLevel()})]);}
@@ -4297,6 +4379,7 @@ async function resolveTurn(plans){
   log('── TURN '+pad2(S.turn)+' EXECUTE ──','sys');
   banner('EXECUTE','TURN '+pad2(S.turn)+' // RESOLVE','#ffe14d',900);await sleep(700);
   if(!active())return;
+  const prev={turn:S.turn,...S.stats[0]};
   const gen=runTurn(plans);
   V.cursor=now();let r=gen.next();
   while(!r.done){
@@ -4310,6 +4393,7 @@ async function resolveTurn(plans){
     if(!active())return;
     V.cursor=now();r=gen.next();
   }
+  UI.recap={turn:prev.turn,dealt:S.stats[0].dealt-prev.dealt,taken:S.stats[0].taken-prev.taken};
   if(S.over)finishMatch();
   else{const u=S.units[0];if(u.adrenaline)log(tagName(0)+' <span class="w">ADRENALINE: BIT+'+ADR_BIT+'</span>','p0');
     if(u.apWhy&&u.apWhy.length)toast('BIT '+u.ap+' — '+u.apWhy.join(' / '));}
@@ -4601,7 +4685,7 @@ function netBegin(seed){
   UI.screen='game';$('log').innerHTML='';
   layout();requestAnimationFrame(layout);initVisuals();
   log('◈ ONLINE ROOM '+NET.code+' — '+(NET.role==='host'?'HOST':'GUEST'),'sys');
-  log(tagName(0)+' <span class="k">'+CFG.frame+'</span> / '+WEAPONS[CFG.weapon].name,'p0');
+  log(tagName(0)+' <span class="k">'+c0.frame+'</span> / '+WEAPONS[c0.weapon].name,'p0');
   log(tagName(1)+' <span class="k">'+RIVAL.frame+'</span> / '+WEAPONS[RIVAL.weapon].name+' / スキル非公開','p1');
   banner('ONLINE — FIGHT!','VS '+RIVAL.name,'#2dffa8',1400);
   netStartClock();refreshAll();
@@ -4696,7 +4780,7 @@ function randomCfg(){
   const f=fk[Math.floor(Math.random()*fk.length)],uo=ULT_OF(f);
   return {frame:f,weapon:wk[Math.floor(Math.random()*wk.length)],skills:[s1,s2],ult:uo[Math.floor(Math.random()*uo.length)]};
 }
-function cpuLevel(){const v=store('cpu');return CPU_LEVELS.includes(v)?v:'NORMAL';}
+function cpuLevel(){const v=Arcade.level||store('cpu');return CPU_LEVELS.includes(v)?v:'NORMAL';}
 function syncCpuLevel(){
   document.querySelectorAll('#cpuLvl button').forEach(b=>{
     const selected=b.dataset.l===cpuLevel();b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected);
@@ -4704,11 +4788,11 @@ function syncCpuLevel(){
 }
 function newRival(){RIVAL=randomCfg();RIVAL.name=RIVALS[Math.floor(Math.random()*RIVALS.length)];
   {const ks=Object.keys(TONES).filter(k=>TONES[k].rar<=2);RIVAL.tone=Math.random()<.5?ks[Math.floor(Math.random()*ks.length)]:null;}$('rivalName').textContent=RIVAL.name;}
-function startBattle(){
+function startBattle(spec={}){
   if(!RIVAL)newRival();
-  const seed=(Math.random()*4294967296)>>>0;
+  const seed=spec.seed??(Math.random()*4294967296)>>>0;
   SPEED=store('fast')?2:1;
-  const c0={...CFG,tone:toneOfFrame(CFG.frame),skills:CFG.skills.slice(),name:'YOU',mech:myMech()},c1={...RIVAL,skills:RIVAL.skills.slice()};
+  const c0=spec.pilot?{...spec.pilot,name:'YOU'}:{...CFG,tone:toneOfFrame(CFG.frame),skills:CFG.skills.slice(),name:'YOU',mech:myMech()},c1={...RIVAL,skills:RIVAL.skills.slice()};
   newMatch(seed,c0,c1);recStart(seed,c0,c1,false);
   resetBattleUI();UI.busy=false;
   $('setup').style.display='none';$('game').style.display='block';$('result').classList.remove('show');
@@ -4718,13 +4802,14 @@ function startBattle(){
   initVisuals();
   UI.hack=null;
   log('◈ PHANTOM CLASH — '+RIVAL.name+' がエントリー','sys');
-  log(tagName(0)+' <span class="k">'+CFG.frame+'</span> / '+WEAPONS[CFG.weapon].name,'p0');
+  log(tagName(0)+' <span class="k">'+c0.frame+'</span> / '+WEAPONS[c0.weapon].name,'p0');
   log(tagName(1)+' <span class="k">'+RIVAL.frame+'</span> / '+WEAPONS[RIVAL.weapon].name+' / スキル非公開','p1');
-  banner('READY... FIGHT!','VS '+RIVAL.name,'#ff2a8a',1400);
+  if(!Arcade.training())banner(Arcade.story()?Arcade.stage.zone:'READY... FIGHT!','VS '+RIVAL.name,'#ff2a8a',1400);
   planClock();
   refreshAll();
 }
 function showResult(kind){
+  $('toast').classList.remove('show');
   const T={win:['VICTORY','相手ファントムを強制ログアウト！'],lose:['DEFEAT','強制ログアウト… 次は勝てる'],draw:['DRAW','相打ち — 両者ログアウト']}[kind];
   if(S.disconnected)T[1]='相手が切断しました — 不戦勝';
   if(UI.replay){T[1]='REPLAY — '+esc(S.units[0].name)+' VS '+esc(S.units[1].name);}
@@ -4738,8 +4823,9 @@ function showResult(kind){
   const missing=!!S.disconnected;
   if(missing)$('bWatch').hidden=true;
   $('bShare').hidden=missing;
-  showRecolor();
+  Arcade.result(kind);
   hideDialogs();sound(kind);$('result').classList.add('show');
+  $('result').querySelector('.rbox>.in').scrollTop=0;
 }
 function renderTones(){
   CFG.tone=toneOfFrame(CFG.frame);
@@ -4747,24 +4833,9 @@ function renderTones(){
   sw.style.background=T?T.sw:'linear-gradient(135deg,#dfe8ff 50%,#4d8bff 50%)';
   nm.textContent=T?CFG.tone:'ORIGINAL';nm.title=T?T.kana:'';nm.style.color=T?RARITY[T.rar].c:'#fff';
 }
-/* result screen: one random re-colour of the frame you just fought with */
-function showRecolor(){
-  const el=$('rDrop');if(!el)return;el.hidden=true;if(UI.replay||!S||!S.units[0])return;
-  const fr=S.units[0].frame,cur=toneOfFrame(fr),label=k=>k?k+' · '+TONES[k].kana:'ORIGINAL';
-  el.hidden=false;el.style.setProperty('--rc','#9fb3d6');
-  el.innerHTML='<canvas width="176" height="176"></canvas><div><div class="rk">COLOR · '+fr+'</div><div class="rn" id="rcName">'+label(cur)+'</div><div class="rj" id="rcNote">今の色は保存されない。変えると元には戻せない</div><button id="bTone">ランダムで色を変える</button></div>';
-  const cv=el.querySelector('canvas'),g=cv.getContext('2d');
-  const draw=k=>{g.clearRect(0,0,176,176);try{drawMechFit(g,fr,CFG.weapon,PAL[0][fr],8,8,160,160,1,now(),{tone:k,noGlow:true});}catch(e){}};
-  draw(cur);
-  $('bTone').onclick=()=>{
-    const k=rollTone(cur);setFrameTone(fr,k);if(CFG.frame===fr)CFG.tone=k;draw(k);
-    const R=k?RARITY[TONES[k].rar]:RARITY[1];el.style.setProperty('--rc',R.c);
-    $('rcName').textContent=label(k);el.querySelector('.rk').textContent='NEW COLOR · '+(k?R.n:'ORIGINAL');$('rcNote').textContent=fr+' の色を変更した';
-    const b=$('bTone');b.textContent='変更済み';b.disabled=true;};
-}
 function toSetup(){
   hideDialogs();clearTimeout(UI._ci);$('cutin').className='';SPEED=1;UI.pausedMs=null;UI.busy=false;
-  UI.deadline=0;UI.hack=null;if(NET.on)netLeave(true);if(UI.replay)endReplayUI();$('result').classList.remove('show');$('game').style.display='none';$('setup').style.display='block';UI.screen='setup';S=null;newRival();refreshSetup();}
+  UI.deadline=0;UI.hack=null;if(NET.on)netLeave(true);if(UI.replay)endReplayUI();$('result').classList.remove('show');$('game').style.display='none';$('setup').style.display='block';UI.screen='setup';S=null;newRival();Arcade.leave();}
 
 /* ── setup screen ── */
 /* ── mini range diagrams: real engine geometry on an empty 7×7, self in the middle ── */
@@ -4972,11 +5043,11 @@ function wireLoadout(){
 /* Short synthesised cues use one audio context, unlocked by a user gesture. */
 let audioCtx;
 function syncSound(){
-  UI.sound=!!store('sound');$('bSound').setAttribute('aria-pressed',UI.sound);
+  UI.sound=!!store('sound');Arcade.syncAudio();$('bSound').setAttribute('aria-pressed',UI.sound);
   $('bSound').querySelector('span').textContent=UI.sound?'SE ON':'SE OFF';
 }
 function enableAudio(){
-  if(!UI.sound||!window.AudioContext)return;
+  if((!UI.sound&&!Arcade.music)||!window.AudioContext)return;
   try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});}catch{}
 }
 const cues={select:[720,540,.05],ok:[500,1080,.13],exec:[190,750,.24],move:[112,55,.075],damage:[152,36,.19],action:[480,100,.12],ult:[220,1300,.52],win:[490,1470,.6],lose:[220,49,.7]};
@@ -5149,6 +5220,7 @@ function submitPlan(){
 function onKey(e){
   if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
+  if(Arcade.key(e,k))return;
   const overlay=document.querySelector('.ovl.show');
   if(overlay){
     if(k==='escape'){
@@ -5165,7 +5237,7 @@ function onKey(e){
   if(e.repeat&&!k.startsWith('arrow')){if(k==='enter'||k===' ')e.preventDefault();return;}
   enableAudio();
   if(UI.screen!=='game'){
-    if(k==='enter'){e.preventDefault();startBattle();}
+    if(k==='enter'){e.preventDefault();$(Arcade.refitting?'opStart':'bStart').click();}
     return;
   }
   if(UI.replay){if(k==='escape')$('rbExit').click();return;}
@@ -5225,14 +5297,14 @@ function wire(){
   document.querySelectorAll('#hud .hp').forEach(el=>el.addEventListener('click',()=>{$('hud').classList.toggle('detail');refreshHUD();layout();}));
   wireLoadout();
   UI.threat=store('threat')!==false;$('bThreat').classList.toggle('on',UI.threat);
-  $('bThreat').onclick=()=>{UI.threat=!UI.threat;store('threat',UI.threat);$('bThreat').classList.toggle('on',UI.threat);toast(UI.threat?'危険範囲を表示':'危険範囲を非表示');};
+  $('bThreat').onclick=()=>{UI.threat=!UI.threat;if(!Arcade.training())store('threat',UI.threat);$('bThreat').classList.toggle('on',UI.threat);toast(UI.threat?'危険範囲を表示':'危険範囲を非表示');};
   document.querySelectorAll('#cpuLvl button').forEach(b=>b.onclick=()=>{store('cpu',b.dataset.l);syncCpuLevel();});syncCpuLevel();
   setInterval(cpuTick,250);
   $('bUndo').onclick=undoAction;$('bReset').onclick=resetPlan;$('bExec').onclick=submitPlan;
   $('bStart').onclick=()=>startBattle();
   $('bRandom').onclick=()=>{CFG={...randomCfg(),mech:CFG.mech};PS_ON=-1;refreshSetup();renderPresets();};
   wireMenu();
-  $('bRematch').onclick=()=>{if(UI.replay){const d=UI.replay.data;endReplayUI();startReplay(d);return;}if(NET.on)netRematch();else startBattle();};
+  $('bRematch').onclick=()=>{if(UI.replay){const d=UI.replay.data;endReplayUI();startReplay(d);return;}if(NET.on)netRematch();else if(!Arcade.retry())startBattle();};
   $('bLoadout').onclick=()=>{if(UI.replay){endReplayUI();toSetup();return;}toSetup();};
   wireEdition();
   wireOnline();
@@ -5241,6 +5313,7 @@ function wire(){
 let _lastT=now();
 function frame(){
   const t=now();
+  if(UI.screen!=='game'&&UI.screen!=='setup'){requestAnimationFrame(frame);return;}
   if(UI.screen==='setup'&&t-_lastT<1000/30){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(t-_lastT)/1000);_lastT=t;
   try{if(UI.screen==='game')renderGame(t,dt);else if(!$('pv').hidden&&$('pv').getBoundingClientRect().bottom>0)renderSetupPreview(t);}catch(e){console.error(e);}
@@ -5250,7 +5323,7 @@ const savedBuild=store('build');
 if(validCfg(savedBuild))CFG=savedBuild;
 CFG.tone=toneOfFrame(CFG.frame);
 if(/[?&]test=1/.test(location.search))$('bEdition').hidden=false;
-wire();buildSetup();newRival();refreshSetup();
+wire();buildSetup();newRival();refreshSetup();Arcade.boot();
 {const h=document.querySelector('#help');if(h)h.querySelectorAll('li').forEach(li=>fmtNode(li,'fr'));}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawFrameThumbs();layout();});
 requestAnimationFrame(frame);

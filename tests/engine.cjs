@@ -6,7 +6,7 @@ const script = html.split('<script>')[1].split('</script>')[0];
 const part = (a, b) => script.slice(script.indexOf(a),script.indexOf(b,script.indexOf(a)));
 const rules = new Function('assert', [
   part("'use strict'", 'const V={'),
-  part('const TONES=', 'function rollTone'),
+  part('const TONES=', 'function rgb2hsl'),
   part('function simPlan()', 'function threatNow'),
   part('function randomCfg()', 'function cpuLevel()'),
   part('function encAct(', 'function recTurn('),

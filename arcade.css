@@ -1,0 +1,347 @@
+@font-face{font-family:Orbitron;font-weight:700;font-display:swap;src:url(assets/fonts/orbitron-700.ttf)}
+@font-face{font-family:Orbitron;font-weight:900;font-display:swap;src:url(assets/fonts/orbitron-900.ttf)}
+@font-face{font-family:VT323;font-weight:400;font-display:swap;src:url(assets/fonts/vt323.ttf)}
+:root{--jp:"Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;--ice:#49f6ff;--arc:#98aece;--glass:#070d22ef;--notch:polygon(0 10px,10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+#home,#missions,#consoleBox,.action,.arcResult,.opFoot,.paintKit{font-family:var(--jp);font-synthesis:weight;color:#f4f9ff}
+#home{isolation:isolate;z-index:4;background:#090b1c}
+.horizon,#embers{position:fixed;inset:0;z-index:-1;pointer-events:none}
+/* Keep large data URLs out of custom properties in the bundled HTML. */
+.horizon,.targetSky,#missions{background-image:url(assets/skyline.png);background-repeat:no-repeat}
+.horizon{background-position:69% 50%;background-size:cover}
+.horizon:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040717ed 0%,transparent 20%,transparent 86%,#080b203b),linear-gradient(90deg,#07091dda,#0a0c2652 39%,transparent 63%)}
+#embers{overflow:hidden}
+#embers i{position:absolute;bottom:-10px;width:4px;height:2px;background:#ff8069;box-shadow:0 0 5px #ff5743;animation:rise 9s linear infinite;opacity:0}
+@keyframes rise{0%{transform:translate(0,0)}12%,68%{opacity:.85}90%{opacity:0}100%{transform:translate(14vw,-77vh)}}
+.landing{margin:auto;height:100%;min-height:615px;max-width:2100px;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),3.6vh) 4.4% max(3vh,env(safe-area-inset-bottom));position:relative}
+.topline,.pilotBtn,.gameFoot,.gameFoot>div,.gameFoot button,.squareBtn,.backBtn,.pageTop,.action,.pair{display:flex;align-items:center}
+.topline{gap:12px}
+.pilotBtn{margin-right:auto;gap:14px;text-align:left;text-shadow:0 2px 6px #030625}
+#pilotPic{width:54px;height:54px;image-rendering:pixelated;background:linear-gradient(130deg,#17447c,#0a1234);border:1px solid #6ccef4;clip-path:var(--notch)}
+.pilotBtn small,.pilotBtn b{display:block}
+.pilotBtn small{font:900 10px var(--fo);color:#8af7ff;letter-spacing:.14em}
+.pilotBtn b{font:900 15px var(--fo);letter-spacing:.05em;margin:3px 0 6px}
+.pilotBtn i{display:block;background:#7488b150;height:3px;width:116px}
+.pilotBtn u{display:block;height:100%;background:var(--ice)}
+.pilotBtn:hover b,.gameFoot button:hover{color:var(--ice)}
+.symbol{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pilotBtn .symbol{width:16px}
+.squareBtn,.backBtn{justify-content:center;width:46px;height:44px;background:#070d23d9;border:1px solid #96b5ea7d;flex:none;box-shadow:inset 0 -3px 0 #0c1538}
+.squareBtn:hover,.backBtn:hover{color:var(--ice);border-color:var(--ice)}
+.selection{margin:auto 0 auto 2.3%;width:min(46%,72vh,688px);position:relative}
+.selection h1{position:relative;margin-bottom:clamp(32px,5.8vh,70px);filter:drop-shadow(0 6px 17px #090b298c)}
+.selection h1 img{width:100%;display:block}
+.selection h1 span{margin:1.2% 3% 0;display:flex;gap:16px;align-items:center;justify-content:center;letter-spacing:.55em;color:#fff;font:900 italic clamp(12px,1.14vw,19px) var(--jp);text-shadow:1px 1px 0 #212862}
+.selection h1 span:before,.selection h1 span:after{content:"";height:2px;background:linear-gradient(90deg,#00baff,white);flex:1;box-shadow:0 0 7px #03f2ff77}
+.selection h1 span:after{background:linear-gradient(90deg,#fff,#f85b88)}
+#playMenu{width:81%;margin-left:5%;display:grid;gap:clamp(7px,1.1vh,14px);filter:drop-shadow(0 4px 10px #060b22aa)}
+#playMenu button{position:relative;text-align:left;isolation:isolate;display:flex;align-items:center;height:clamp(54px,7.4vh,82px);padding:0 6%;gap:5%;transition:transform .15s ease-out;--angle:polygon(0 0,100% 0,100% 65%,calc(100% - 20px) 100%,0 100%)}
+#playMenu button:before,#playMenu button:after{content:"";position:absolute;clip-path:var(--angle);transform:skewX(-10deg);z-index:-1}
+#playMenu button:before{background:linear-gradient(120deg,#b9cbffb8,#7283c0a6);inset:0}
+#playMenu button:after{inset:1px;background:linear-gradient(100deg,#172246,#0d14309c),#040b21b8;border-left:4px solid #7d88aa}
+#playMenu b{letter-spacing:.07em;font-size:clamp(16px,1.45vw,25px);font-weight:800}
+#playMenu small{font:700 clamp(9px,.78vw,14px) var(--fo);letter-spacing:.12em;margin-left:auto;color:#aabbdd}
+#playMenu .symbol{width:clamp(21px,2vw,31px);height:auto;color:#e5eeff}
+#playMenu i:last-child .symbol{width:17px;opacity:.53}
+#playMenu button.lit{transform:translateX(3%);color:#07152d}
+#playMenu button.lit:before{background:#baffff}
+#playMenu button.lit:after{background:repeating-linear-gradient(0deg,#ffffff18 0 1px,transparent 1px 3px),linear-gradient(110deg,#75ffff,#00e2fa 65%,#00b2ef);border-left-color:white}
+#playMenu .lit small,#playMenu .lit .symbol{opacity:1!important;color:inherit}
+#playMenu button.lit i:first-child:before{content:"";position:absolute;left:-7%;top:37%;height:26%;aspect-ratio:.77;background:var(--ice);clip-path:polygon(0 0,100% 50%,0 100%)}
+.gameFoot{justify-content:space-between;gap:16px;border-top:1px solid #9cb3ff4a;padding-top:1.6vh}
+.gameFoot button,.gameFoot .guide{gap:9px;color:#e3efff;text-shadow:0 1px 4px #020516;font-weight:600;letter-spacing:.065em;font-size:14px;min-height:38px}
+.gameFoot button+button{margin-left:34px}
+.gameFoot kbd{margin-right:5px;font:700 11px var(--fo);border:1px solid #7888ab;padding:5px 8px;color:white;background:#161b36}
+#home button:focus-visible,#missions button:focus-visible,.consoleBody button:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-aspect-ratio:5/4) and (min-width:761px){.selection{width:51%}.horizon{background-position:65% 50%}#playMenu{width:90%}}
+@media(max-width:760px) and (orientation:portrait), (max-aspect-ratio:4/5){
+  .landing{min-height:600px;padding: max(env(safe-area-inset-top),15px) 5.2% max(env(safe-area-inset-bottom),12px)}
+  .horizon{background-position:74% 0;background-size:auto 58%}
+  .horizon:after{background:linear-gradient(0deg,#04081d 0%,#070d25fc 33%,transparent 60%),linear-gradient(90deg,#080d21a6,transparent 60%)}
+  .selection{width:100%;margin:0;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+  .selection h1{width:84%;max-width:510px;margin:auto auto 3.2vh;filter:drop-shadow(0 4px 5px #050d24)}
+  .selection h1 span{font-size:11px}
+  #playMenu{width:min(92%,480px);margin:0 auto 3vh;gap:9px}
+  #playMenu button{height:clamp(48px,6.7vh,70px);gap:4%;padding:0 5%}
+  #playMenu b{font-size:clamp(14px,4vw,20px);letter-spacing:.03em}
+  #playMenu small{font-size:clamp(8px,2.3vw,12px)}
+  .topline{gap:7px}.squareBtn{width:37px;height:37px}.squareBtn .symbol{width:19px}
+  .pilotBtn{gap:7px}.pilotBtn b{font-size:12px}.pilotBtn small{font-size:9px}.pilotBtn i{width:90px}#pilotPic{width:42px;height:42px}
+  .gameFoot{justify-content:center;padding-top:6px}.gameFoot button{font-size:12px}
+  .gameFoot .guide{display:none}
+}
+@media(max-height:630px) and (orientation:landscape){
+  .landing{min-height:318px;padding:10px 5%}
+  .pilotBtn,.gameFoot .guide,.selection h1 span{display:none}
+  .topline{position:absolute;top:10px;right:14px}.squareBtn{width:36px;height:36px}
+  .selection{width:min(46%,84vh);margin:auto 0}
+  .selection h1{margin-bottom:4vh}
+  #playMenu{width:94%;gap:5px}
+  #playMenu button{height:max(36px,11vh)}
+  #playMenu b{font-size:13px}
+  #playMenu small{font-size:8px}
+  #playMenu .symbol{width:17px}
+  .gameFoot{position:absolute;bottom:6px;right:14px;padding:0;border:none}
+  .gameFoot button{font-size:12px}
+  .gameFoot button+button{margin-left:18px}
+}
+@media(pointer:coarse){.gameFoot .guide{display:none}}
+
+/* Operation selection */
+#missions{isolation:isolate;background-position:center;background-size:cover}
+#missions:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(125deg,#071228ec,#080e22f7 55%,#211534e6)}
+.opCenter{width:min(1090px,93%);margin:auto;padding:max(4vh,env(safe-area-inset-top)) 0 max(3vh,env(safe-area-inset-bottom))}
+.pageTop{gap:18px;padding-bottom:18px;border-bottom:1px solid #718dc259}
+.pageTop h2{font:900 clamp(18px,2.1vw,30px) var(--fo);letter-spacing:.04em}
+.pageTop h2 span{margin-left:10px;font:700 14px var(--jp);color:#a8bddb}
+#totalStars{margin-left:auto;color:var(--y);font:900 15px var(--fo)}
+.operations{display:grid;grid-template-columns:32% 1fr;gap:3%;margin-top:clamp(16px,3vh,30px)}
+#route{display:grid;grid-template-rows:repeat(6,1fr);gap:10px}
+#route button{display:flex;align-items:center;gap:6%;padding:0 6%;text-align:left;background:linear-gradient(115deg,#1a2b53de,#0b1732ed);border:1px solid #3e5476;border-left:4px solid #7787a8;clip-path:var(--notch)}
+#route button:disabled{opacity:.53;border-left-color:#485776}
+#route button[aria-pressed=true],#route button:enabled:hover{background:linear-gradient(100deg,#116483,#122745);border-color:var(--ice);box-shadow:inset 0 0 22px #00fffa19}
+#route em{font:900 clamp(18px,2.2vw,30px) var(--fo);color:#839abc;transform:skew(-8deg)}
+#route [aria-pressed=true] em{color:var(--ice)}
+#route b{font-size:clamp(14px,1.4vw,18px);display:block}
+#route small{display:block;margin-top:4px;color:#b1c8ed;font:700 10px var(--fo);letter-spacing:.12em}
+.stars{margin-left:auto;display:flex;align-items:center;color:#63799b}
+.stars .symbol{width:19px;color:#c1d8f9}
+.stars i{font-style:normal}
+.won,.medal.won b{color:var(--y)}
+#brief,.consoleBody{background:linear-gradient(120deg,#111d3b,#080e22);border:1px solid #496889;clip-path:var(--notch)}
+.targetCard{isolation:isolate;position:relative;min-height:clamp(224px,33vh,345px);overflow:hidden;display:flex;align-items:center;border-bottom:2px solid var(--tint);background:#122449}
+.targetSky,.targetSky:after{position:absolute;content:"";inset:0}
+.targetSky{z-index:-1;background-position:left bottom;background-size:215% auto}
+.targetSky:after{background:linear-gradient(90deg,#070c22 0%,#070c22d6 40%,#0c122947),linear-gradient(155deg,transparent 50%,var(--tint))}
+.callsign{position:relative;z-index:1;width:56%;padding:24px 0 24px 5%;text-shadow:0 2px 4px #050b1c}
+#operationId{font:900 13px var(--fo);color:var(--ice);white-space:pre;letter-spacing:.13em}
+#sector{font-size:clamp(26px,3vw,42px);margin:5px 0 14px;letter-spacing:.05em}
+#operationStory,#tactic{font-size:clamp(14px,1.17vw,16px);line-height:1.8;color:#d2e0fb;text-wrap:pretty}
+#boss{position:absolute;right:1%;bottom:2%;height:96%;max-width:48%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(3px 7px 5px #04071da6)}
+#targetName{position:absolute;right:0;bottom:0;padding:6px 16px 6px 26px;background:#090d24ed;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%);font:900 14px var(--fo);letter-spacing:.13em;color:var(--tint)}
+.briefInfo{padding:clamp(16px,2.5vh,27px) 4.6%}
+.briefInfo>div:first-child{display:flex;align-items:center;gap:4%}
+#miniBoard{width:14%;max-width:94px;box-shadow:0 0 0 1px #446088}
+#enemyKit{font:900 14px var(--fo);color:#ff82a7;letter-spacing:.04em}
+#tactic{margin-top:4px;font-size:14px;line-height:1.65}
+#medals{display:flex;align-items:center;justify-content:space-evenly;gap:5px;list-style:none;font-size:14px;color:#c1d1ec;padding:13px 0;margin:18px 0;background:#070f25;border-block:1px solid #293858}
+#missionBuild{font-size:13px;letter-spacing:.03em;color:#bccef1}
+.pair{margin-top:13px;gap:12px}
+.action{flex:1;min-height:56px;gap:12px;justify-content:center;font-size:16px;font-weight:800;clip-path:var(--notch);letter-spacing:.05em}
+.action:hover{filter:brightness(1.18)}
+.action:active{transform:translateY(2px)}
+.action.outline{background:#172748;color:#d6e7ff;border:1px solid #7096ca}
+.action.launch{flex:1.6;background:linear-gradient(105deg,#fff380,#ffca22);color:#101226;border:1px solid #fff790;box-shadow:inset 0 -4px 0 #e79c09}
+.action.launch .symbol{width:20px}
+.opFoot,.refit .sfoot{display:none}
+.refit .opFoot{position:sticky;bottom:0;z-index:5;margin-top:16px;background:#070e20fa;border-top:1px solid #344974;display:flex;gap:12px;align-items:center;padding:14px 0 max(14px,env(safe-area-inset-bottom))}
+#opHeading{font-size:17px;flex:1.6;color:var(--ice)}
+#paintBtn{border:1px solid #50719e;background:#0b1634e8;padding:8px 10px;min-height:35px}
+#paintBtn:hover{border-color:var(--ice)}
+#paintBtn .symbol{color:#98c5fe;width:16px;height:16px}
+@media(max-width:940px){
+ .operations{grid-template-columns:30% 1fr;gap:2%}
+ #route button{gap:5%;padding:0 5%}
+ #route .stars{font-size:12px}
+ #medals{font-size:12px}
+ #missionBuild{font-size:12px}
+}
+@media(max-width:759px){
+ .opCenter{width:92%;max-width:580px;padding-top:max(14px,env(safe-area-inset-top))}
+ .pageTop{gap:10px;padding-bottom:12px}
+ .pageTop h2 span{display:none}
+ .backBtn{width:36px;height:36px}
+ .backBtn .symbol{width:19px}
+ #totalStars{font-size:13px}
+ .operations{display:block;margin-top:14px}
+ #route{grid-template-columns:repeat(6,1fr);grid-template-rows:none;gap:5px;margin-bottom:13px}
+ #route button{flex-direction:column;justify-content:center;gap:0;padding:7px 0 5px;border-left-width:1px;border-bottom-width:2px;--notch:polygon(0 5px,5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%)}
+ #route button span:nth-child(2){display:none}
+ #route .stars{margin:3px 0 0;height:16px;font-size:10px}
+ #route .symbol{height:14px}
+ .targetCard{min-height:clamp(178px,26vh,295px)}
+ .targetSky{background-size:215% auto}
+ .callsign{padding:17px 0 17px 4.5%;width:57%}
+ #operationId{font-size:10px}
+ #sector{font-size:clamp(20px,6.2vw,32px);margin:4px 0 9px}
+ #operationStory,#tactic{font-size:13px;line-height:1.6}
+ #boss{width:44%;right:0;bottom:5%}
+ #targetName{font-size:11px}
+ #enemyKit{font-size:12px}
+ #miniBoard{width:20%}
+ #medals{margin:13px 0;padding:10px 0;letter-spacing:-.04em;font-size:clamp(10px,3vw,13px)}
+ .pair,.refit .opFoot{gap:7px}
+ .action{font-size:14px;min-height:50px;gap:6px;letter-spacing:0}
+ .action .symbol{width:18px}
+ #opHeading{display:none}
+ .refit .opFoot{padding:7px 0 max(7px,env(safe-area-inset-bottom))}
+ #paintBtn{padding:5px 6px;min-height:29px;gap:5px}
+}
+@media(max-width:480px){.title h1 svg{display:none}#hangarBack{height:33px;width:32px}#paintBtn .symbol{width:13px;height:13px}}
+@media(max-width:360px){#route .stars{font-size:9px}.action{font-size:12px}#enemyKit{font-size:10px}.title h1{font-size:13px}}
+
+/* Pilot record, paint shop and preferences */
+.consoleBody{width:min(470px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border-top:3px solid var(--ice)}
+.consoleBody .pageTop{padding:12px 5%;justify-content:space-between;background:#0d1a37}
+.consoleBody h2{font-size:clamp(15px,4vw,20px)}
+.consoleBody h3{margin:20px 0 8px;letter-spacing:.05em;font-size:16px}
+#consoleContent{overflow:auto;padding:18px 5% 20px;overscroll-behavior:contain}
+#consoleContent p{font-size:13px;line-height:1.7;color:#b0c2e1;margin-top:18px}
+#consoleContent .option,.rankRow,.medal{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#consoleContent .option,.medal{border-bottom:1px solid #61779857;padding:12px 0;font-size:14px}
+#consoleContent .option:first-child{padding-top:0}
+#consoleContent .option button{min-height:38px;color:#aabbd3;background:#223153}
+#consoleContent .option button[aria-pressed=true]{background:#0b4b62;color:var(--ice);border:1px solid #12e2fb}
+.rankRow{font:900 14px var(--fo);letter-spacing:.06em;color:var(--ice)}
+.statsGrid{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0;gap:6px}
+.statsGrid div{color:#a6b9dc;text-align:center;background:#080e23;padding:10px 2px;font-size:12px}
+.statsGrid b{display:block;color:white;font:900 21px var(--fo);margin-top:4px}
+.medal b{width:36%;color:#dbe9ff}
+.medal span{flex:1;font-size:12px;color:#b4c6e5}
+.medal small{font:700 11px var(--fo)}
+.paintKit{text-align:center}
+#paintPreview{height:clamp(144px,26vh,270px);max-width:100%;object-fit:contain;image-rendering:pixelated;background:radial-gradient(ellipse,#204374,transparent 70%)}
+.paintKit h3{margin:0 0 18px;color:var(--ice);font:900 15px var(--fo);height:24px}
+#swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:4px}
+#swatches button{height:42px;background:var(--sw);display:grid;place-items:center;border:1px solid #96a9c9}
+#swatches button:disabled{background:linear-gradient(#080f22ca,#080f22ca),var(--sw);border-color:#506690}
+#swatches .symbol{width:16px;color:#bfcee2}
+#swatches button[aria-pressed=true]{outline:3px solid white;outline-offset:2px}
+#swatches button:enabled:hover{box-shadow:inset 0 0 0 3px white}
+.paintKit .action{width:100%;margin-top:12px}
+@media(max-width:420px){
+ #consoleContent .option{font-size:13px}
+ #consoleContent .option button{min-width:62px}
+ .medal{font-size:12px}
+ .medal span{font-size:11px}
+ .medal small{font-size:10px}
+ .statsGrid div{font-size:11px}
+ .statsGrid b{font-size:17px}
+ .rankRow{font-size:12px}
+ .targetSky{background-size:205% auto}
+}
+@media(max-height:630px) and (orientation:landscape){
+ .pilotBtn{display:flex}
+ .pilotBtn span{display:none}
+ #pilotPic{height:36px;width:36px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ .landing{min-height:530px}
+ .selection h1{width:78%;margin-bottom:2.5vh}
+ #playMenu{gap:6px;margin-bottom:2vh}
+ #playMenu button{height:45px}
+ .targetCard{min-height:160px}
+ #medals{margin:9px 0}
+ .briefInfo{padding:10px 4%}
+ #tactic,#operationStory{font-size:12px}
+ #missionBuild{font-size:11px}
+}
+
+/* Combat controls and debrief */
+#game.lesson #hint:not(.live){font:500 14px/17px var(--jp);background:linear-gradient(110deg,#49350480,#0b1328 88%)}
+#game.lesson #hint b{font-weight:800;white-space:nowrap}
+#game.lesson #ctrl .coach{--bc:var(--y);opacity:1;filter:none}
+#game.lesson #ctrl .coach>.in{box-shadow:inset 0 0 0 2px var(--y),inset 0 0 18px #ffb61560}
+#game.lesson .rec{display:none}
+.arcResult{font-size:13px;margin-bottom:20px}
+.arcResult>div{display:flex;align-items:center;justify-content:space-between;color:#bcd0f1;font:700 12px var(--fo)}
+.arcResult strong{font-size:16px;color:var(--ice)}
+.arcResult .meter{height:5px;background:#294066;margin:8px 0 10px}
+.meter i{display:block;height:100%;background:var(--ice);box-shadow:0 0 8px #14e0fe9c}
+.arcResult .earned{justify-content:center;gap:12px;font:600 13px var(--jp)}
+.arcResult .stars{margin:0;font-size:20px;letter-spacing:.12em}
+.arcResult p{font-size:13px;color:#c3d5f3;text-align:left;line-height:1.65}
+#rDrop .rn{font-size:15px;letter-spacing:0}
+#rDrop .rj{font:400 12px var(--jp);color:#b9c9e6}
+#rDrop button{font:700 13px var(--jp);padding:6px 15px}
+#returnTitle{font:600 13px var(--jp);color:#b7cae9;margin-top:12px;min-height:34px;padding-inline:15px}
+#returnTitle:hover{color:var(--ice)}
+#rS{color:#b7cae9}
+@media(max-width:480px){
+ .rbox>.in{padding:18px 12px 12px}
+ #rDrop{padding:9px;gap:6px}
+ #rDrop canvas{width:22%;height:auto}
+ #rDrop .rn{font-size:13px}
+ #rDrop .rk{font-size:9px;letter-spacing:.06em}
+ .arcResult>div{font-size:10px}
+ .arcResult strong{font-size:13px}
+ #game.lesson #hint:not(.live){font-size:13px;line-height:16px}
+}
+.reduce #embers,.reduce .rt:before,.reduce .rt:after{display:none}
+.reduce *,.reduce *:before,.reduce *:after{animation:none!important;transition:none!important}
+.turnRecap{display:flex;align-items:center;justify-content:center;height:100%;gap:6%;color:#cadcf7;font:500 13px var(--jp)}
+.turnRecap b{color:#acc2ea!important;font:700 11px var(--fo)!important}
+.turnRecap strong{color:var(--ice);font:900 15px var(--fo)}
+.turnRecap span:last-of-type strong{color:#ff6586}
+@media(max-width:370px),(max-height:460px){
+ .turnRecap{gap:4%;font-size:11px}
+ .turnRecap strong{font-size:12px}
+ .turnRecap b{font-size:10px!important}
+ #game.lesson #hint:not(.live){font-size:12px}
+}
+@media(min-width:1050px) and (min-height:580px) and (pointer:fine){
+ #bMove{--shortcut:"M"} #bAtk{--shortcut:"A"} #bUlt{--shortcut:"U"} #bSk0{--shortcut:"1"} #bSk1{--shortcut:"2"}
+ #ctrl .btn>.in:before{content:var(--shortcut,none);position:absolute;left:7px;top:7px;color:#b9cfe6;border:1px solid #53698d;border-radius:2px;background:#040e1e94;font:700 9px/14px var(--fo);width:14px;height:14px}
+}
+.rbtns button{flex:1;min-width:0}
+.rbtns .btn>.in{min-height:53px}
+.rbtns .btn .bs{font:500 12px var(--jp);letter-spacing:0}
+@media(max-width:380px){.rbtns .btn .bs{font-size:11px}.rbtns .btn .bt{font-size:10px}}
+@media(max-width:350px){
+ .opCenter{padding-top:8px}
+ .operations{margin-top:9px}
+ #route{margin-bottom:8px}
+ #operationStory{line-height:1.5}
+ .callsign{padding-block:11px}
+ #missionBuild{letter-spacing:0}
+ #medals{font-size:10px}
+}
+@media(min-aspect-ratio:1/1) and (max-width:900px) and (min-height:631px){
+ .selection{width:51%}
+ #playMenu{width:94%}
+ #playMenu b{font-size:15px}
+ #playMenu small{font-size:8px}
+}
+@media(max-height:540px) and (min-width:530px){
+ .opCenter{padding:6px 0;width:96%;max-width:960px}
+ .pageTop{padding-bottom:5px;gap:9px}
+ .pageTop h2{font-size:17px}
+ .pageTop h2 span{font-size:12px}
+ .pageTop .backBtn{height:32px;width:32px}
+ .operations{display:grid;grid-template-columns:54px 1fr;gap:9px;margin-top:7px}
+ #route{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(6,1fr);gap:4px;margin:0}
+ #route button{flex-direction:column;padding:3px 0;gap:0;border-left-width:2px;justify-content:center}
+ #route button span:nth-child(2){display:none}
+ #route em{font-size:14px}
+ #route .stars{margin:0;font-size:9px;height:13px}
+ #route .symbol{height:11px}
+ #brief{display:grid;grid-template-columns:44% 56%;min-height:calc(100dvh - 59px)}
+ .targetCard{min-height:0;align-items:start}
+ .targetSky{background-size:auto 124%}
+ .callsign{width:100%;padding:9px 6%}
+ #boss{height:54%;max-width:90%;width:90%;right:5%}
+ #targetName{font-size:10px;padding-block:3px}
+ #sector{font-size:20px;margin:0 0 3px}
+ #operationId{font-size:10px}
+ #operationStory,#tactic,#medals,#missionBuild{font-size:12px;line-height:1.55}
+ .briefInfo{display:flex;flex-direction:column;justify-content:space-evenly;padding:8px 4%}
+ #medals{display:grid;grid-template-columns:auto auto;margin:8px 0;padding:6px 0;gap:3px}
+ #medals li:last-child{grid-column:span 2}
+ #enemyKit{font-size:11px}
+ #miniBoard{width:19%}
+ .pair{margin-top:8px;gap:6px}
+ .pair .action{min-height:41px;font-size:13px}
+ .pair .symbol{display:none}
+}
+@media(max-height:540px) and (min-width:530px) and (max-width:685px){
+ #operationStory,#tactic,#medals,#missionBuild{font-size:11px}
+ #enemyKit{font-size:10px}
+ #miniBoard{display:none}
+ .pair .action{font-size:12px}
+}
+#missionIntel{font:500 13px/1.7 var(--jp);color:#e0edff;border-left:2px solid var(--ice);background:#192849;padding:9px 12px;margin:12px 0}
+#missionIntel b{color:var(--ice)}
+.arcResult .achieved{font:700 13px var(--jp);margin-top:8px;color:var(--y);justify-content:center}
+#battleMenu .option{min-height:42px}
+#game.lesson .coach .bs{color:white}
+#game.lesson #bExec.coach .bs{color:#563805}
+@media(max-width:480px){#game.lesson #hint:not(.live){letter-spacing:-.025em}}

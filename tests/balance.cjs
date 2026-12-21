@@ -6,7 +6,7 @@ const script = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').sp
 const part = (a,b) => script.slice(script.indexOf(a), script.indexOf(b,script.indexOf(a)));
 const rules = new Function('options', [
   part("'use strict'", 'const V={'),
-  part('const TONES=', 'function rollTone'),
+  part('const TONES=', 'function rgb2hsl'),
   part('function simPlan()', 'function threatNow'),
   part('const STARTERS=', 'function buildStarters()'),
   playSeries.toString(), 'playSeries(options)'

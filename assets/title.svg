@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 650 218">
+  <title>NEON PHANTOM</title>
+  <defs>
+    <linearGradient id="chrome" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".48" stop-color="#f6faff"/>
+      <stop offset=".5" stop-color="#d9e2ff"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="ion" x2="0" y2="1">
+      <stop stop-color="#90ffff"/><stop offset=".42" stop-color="#21fafa"/>
+      <stop offset="1" stop-color="#00afff"/>
+    </linearGradient>
+    <path id="neon" fill-rule="evenodd" d="M0 106V0H42L106 66V0H141V106H102L35 38V106Z
+    M151 0H279V24H187V41H264V63H187V82H279V106H151Z
+    M307 0H415L432 17V89L415 106H307L289 88V18ZM332 25L325 32V74L332 81H389L396 74V32L389 25Z
+    M442 106V0H484L548 66V0H583V106H544L477 38V106Z"/>
+    <path id="phantom" fill-rule="evenodd" d="M0 0H70L81 11V44L69 56H24V82H0ZM24 18V37H54L57 34V21L54 18Z
+    M88 0H112V31H146V0H170V82H146V51H112V82H88Z
+    M174 82L202 0H244L272 82H246L242 68H204L200 82ZM210 49H236L226 17H220Z
+    M276 82V0H302L338 49V0H361V82H336L299 33V82Z
+    M368 0H446V20H419V82H395V20H368Z
+    M466 0H525L538 13V69L525 82H466L453 69V13ZM481 19L477 23V59L481 63H510L514 59V23L510 19Z
+    M545 82V0H573L592 34L611 0H639V82H616V35L599 64H585L568 35V82Z"/>
+  </defs>
+  <g transform="translate(58 6) skewX(-14)">
+    <g transform="scale(.924 1)">
+      <use xlink:href="#neon" y="8" x="-2" fill="#ff235f" stroke="#0b0b2b" stroke-width="8" paint-order="stroke"/>
+      <use xlink:href="#neon" y="5" fill="#394176"/>
+      <use xlink:href="#neon" fill="url(#chrome)"/>
+      <path fill="#ff305f" d="M594 0H629L591 106H556Z" transform="translate(5 0) skewX(18)"/>
+      <path fill="#ff6d64" d="M641 0H654L616 106H603Z" transform="translate(2 0) skewX(18)"/>
+    </g>
+    <g transform="translate(0 118) scale(.946 1)">
+      <use xlink:href="#phantom" y="7" x="-2" fill="#135af4" stroke="#090929" stroke-width="8" paint-order="stroke"/>
+      <use xlink:href="#phantom" fill="url(#ion)"/>
+    </g>
+  </g>
+</svg>
