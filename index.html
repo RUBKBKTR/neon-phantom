@@ -841,6 +841,7 @@ header.title{position:relative}
 
 </style>
 <link rel="stylesheet" href="arcade.css">
+<link rel="stylesheet" href="battle.css">
 </head>
 <body>
 <div id="bgfx"></div>
@@ -998,10 +999,10 @@ header.title{position:relative}
         <div class="stat"><span>MOVE</span><div class="bar apb"><i id="pvAp"></i></div><b id="pvApN">5</b></div>
         <div class="stat"><span>DMG</span><div class="bar"><i id="pvDmg"></i></div><b id="pvDmgN">30</b></div>
         <div class="loadout">
-          <div class="lo"><span>WEAPON</span><b id="pvW">—</b></div>
-          <div class="lo"><span>SKILL 1</span><b id="pvS0">—</b></div>
-          <div class="lo"><span>SKILL 2</span><b id="pvS1">—</b></div>
-          <div class="lo"><span>ULT</span><b id="pvU">—</b></div>
+          <button class="lo" data-equip="1" aria-controls="panel1"><span>WEAPON</span><b id="pvW">—</b></button>
+          <button class="lo" data-equip="2" aria-controls="panel2" data-skill="0"><span>SKILL 1</span><b id="pvS0">—</b></button>
+          <button class="lo" data-equip="2" aria-controls="panel2" data-skill="1"><span>SKILL 2</span><b id="pvS1">—</b></button>
+          <button class="lo" data-equip="3" aria-controls="panel3"><span>ULT</span><b id="pvU">—</b></button>
         </div>
 
           <canvas id="poses" width="800" height="162" aria-label="待機、移動、攻撃、スキルの動作"></canvas>
@@ -1054,7 +1055,7 @@ header.title{position:relative}
     <div id="col">
       <div id="hud">
         <div class="plate hp p0"><div class="in">
-          <div class="hrow"><span class="who">YOU</span><span class="fname" id="h0n">—</span><span class="hpn" id="h0hp">0</span></div>
+          <div class="hrow"><canvas id="face0" class="face" width="168" height="128" aria-hidden="true"></canvas><span class="who">YOU</span><span class="fname" id="h0n">—</span><span class="hpn" id="h0hp">0</span></div>
           <div class="hpbar" id="h0bar"><i class="gh" id="h0gh"></i><i class="fl" id="h0fl"></i></div>
           <div class="aprow"><span class="lbl">BIT</span><div class="pips" id="h0ap"></div></div>
           <div class="ultrow" id="h0ur"><span class="lbl">ULT</span><div class="ugb"><i id="h0ug"></i></div><b class="un" id="h0un">—</b></div>
@@ -1066,7 +1067,7 @@ header.title{position:relative}
           <div class="hbtns"><button class="mini thr" id="bThreat" title="相手の攻撃が届く範囲（T）">⚠</button><button class="mini" id="bHelp2" title="ルール">?</button><button class="mini" id="bQuit" title="対戦メニュー" aria-label="対戦メニュー">≡</button></div>
         </div></div>
         <div class="plate hp p1"><div class="in">
-          <div class="hrow"><span class="who">RIVAL</span><span class="fname" id="h1n">—</span><span class="hpn" id="h1hp">0</span></div>
+          <div class="hrow"><canvas id="face1" class="face" width="168" height="128" aria-hidden="true"></canvas><span class="who">RIVAL</span><span class="fname" id="h1n">—</span><span class="hpn" id="h1hp">0</span></div>
           <div class="hpbar" id="h1bar"><i class="gh" id="h1gh"></i><i class="fl" id="h1fl"></i></div>
           <div class="aprow"><span class="lbl" id="h1call">—</span></div>
           <div class="ultrow" id="h1ur"><span class="lbl">ULT</span><div class="ugb"><i id="h1ug"></i></div><b class="un" id="h1un">—</b></div>
@@ -1075,20 +1076,28 @@ header.title{position:relative}
         </div></div>
       </div>
       <div class="plate" id="bwrap"><div class="in">
-        <canvas id="board"></canvas>
+        <div class="arenaView">
+          <canvas id="board"></canvas>
+          <div id="versus" aria-hidden="true">
+            <div class="duelist ally"><canvas width="480" height="336"></canvas><div><small></small><b></b></div></div>
+            <div class="duelist rival"><canvas width="480" height="336"></canvas><div><small></small><b></b></div></div>
+            <strong>VS</strong><span id="versusMode"></span>
+          </div>
+        </div>
         <div id="hint" aria-live="polite"></div><i id="tbar"></i><div id="cdown"></div>
 
       </div></div>
       <div class="plate" id="qbar"><div class="in">
         <div class="apm"><span>BIT</span><b id="apL">0</b><em>/<span id="apM" style="font:inherit;letter-spacing:0;color:inherit">0</span></em></div>
+        <div class="stepCount">STEP <b id="stepNo"></b></div>
         <div id="apWhy"></div><div id="chips"></div>
       </div></div>
       <div id="ctrl">
-        <button class="btn b-cyan" id="bMove"><span class="in"><span class="bt">MOVE</span><span class="bs" id="bMoveS">1BIT / マス</span></span></button>
-        <button class="btn b-org" id="bAtk"><span class="in"><span class="bt" id="atkN">ATTACK</span><span class="bs" id="atkS">—</span></span></button>
-        <button class="btn b-grn" id="bSk0"><span class="in"><span class="bt" id="sk0N">SKILL</span><span class="bs" id="sk0S">—</span><span class="cdv" id="sk0C"></span></span></button>
-        <button class="btn b-grn" id="bSk1"><span class="in"><span class="bt" id="sk1N">SKILL</span><span class="bs" id="sk1S">—</span><span class="cdv" id="sk1C"></span></span></button>
-        <button class="btn b-ult" id="bUlt"><span class="in"><span class="bt" id="ultN">ULT</span><span class="bs" id="ultS">—</span><span class="ugf"></span></span></button>
+        <button class="btn command b-cyan" id="bMove"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18 10 5h4L7 18zM12 18l7-13M16 18l6-11"/></svg><span class="bt">MOVE</span><span class="bs" id="bMoveS">1BIT / マス</span></span></button>
+        <button class="btn command b-org" id="bAtk"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 8 16M5 11l8 8M7 13l10-10h4v4L11 17"/></svg><span class="bt" id="atkN">ATTACK</span><span class="bs" id="atkS">—</span></span></button>
+        <button class="btn command b-grn" id="bSk0"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 14h7l-1 8 10-13h-8l2-7z"/></svg><span class="bt" id="sk0N">SKILL</span><span class="bs" id="sk0S">—</span><span class="cdv" id="sk0C"></span></span></button>
+        <button class="btn command b-grn" id="bSk1"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 14h7l-1 8 10-13h-8l2-7z"/></svg><span class="bt" id="sk1N">SKILL</span><span class="bs" id="sk1S">—</span><span class="cdv" id="sk1C"></span></span></button>
+        <button class="btn command b-ult" id="bUlt"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1l3 7 8 1-6 6 2 7-7-4-7 4 2-7-6-6 8-1z"/></svg><span class="bt" id="ultN">ULT</span><span class="bs" id="ultS">—</span><span class="ugf"></span></span></button>
         <button class="btn b-dim ghost" id="bUndo"><span class="in"><span class="bt">↶</span><span class="bs">戻す</span></span></button>
         <button class="btn b-mag ghost" id="bReset"><span class="in"><span class="bt">×</span><span class="bs">全消去</span></span></button>
         <button class="btn b-exec" id="bExec"><span class="in"><span class="bt">EXECUTE ▶▶</span><span class="bs">同時実行</span></span></button>
@@ -1120,17 +1129,24 @@ header.title{position:relative}
   </div>
 </div>
 
-<div id="cutin"><div class="ci-band"><canvas id="ciCv" width="300" height="300"></canvas><div class="ci-txt"><div class="ci-sub" id="ciSub"></div><div class="ci-name" id="ciName"></div><div class="ci-note" id="ciNote"></div></div></div></div>
+<div id="cutin"><div class="ci-band"><canvas id="ciCv" width="480" height="336"></canvas><div class="ci-txt"><div class="ci-sub" id="ciSub"></div><div class="ci-name" id="ciName"></div><div class="ci-note" id="ciNote"></div></div></div></div>
 
 <!-- ══ RESULT ══ -->
 <div class="ovl" id="result">
   <div class="plate rbox"><div class="in">
-    <div class="rt" id="rT" data-t="VICTORY">VICTORY</div>
+    <div id="verdict">
+      <canvas id="ace" width="480" height="336" aria-hidden="true"></canvas>
+      <div><small id="winner"></small><div class="rt" id="rT" data-t="VICTORY">VICTORY</div></div>
+    </div>
     <div class="rs" id="rS"></div>
+    <div id="survivors">
+      <div class="ally"><span></span><b></b><i></i></div>
+      <div class="rival"><span></span><b></b><i></i></div>
+    </div>
     <div class="rstats">
-      <div><span>TURNS</span><b id="rTurn">0</b></div>
-      <div><span>DEALT</span><b id="rDealt">0</b></div>
-      <div><span>TAKEN</span><b id="rTaken">0</b></div>
+      <div><span>ターン数</span><b id="rTurn">0</b></div>
+      <div><span>与ダメージ</span><b id="rDealt">0</b></div>
+      <div><span>被ダメージ</span><b id="rTaken">0</b></div>
     </div>
     <div id="arcResult" class="arcResult" hidden></div>
     <div class="rdrop" id="rDrop" hidden></div>
@@ -1293,6 +1309,7 @@ header.title{position:relative}
 <script src="attributes.js"></script>
 <script src="systems.js"></script>
 <script src="arcade.js"></script>
+<script src="presentation.js"></script>
 <script>
 'use strict';
 /* ═════════════════════════════════════════════════════════════
@@ -2747,6 +2764,7 @@ ev=function(type,d){
 function settle(tail){return new Promise(r=>setTimeout(r,Math.max(0,V.cursor-now())+tail/SPEED));}
 
 function initVisuals(){
+  Presentation.prepare();
   V.fx=[];V.parts=[];V.floats=[];V.decals=[];V.shake=0;V.banner=null;V.sflash=null;V.hitstop=0;V.cursor=now();V.dv=[null,null];
   for(let s=0;s<2;s++){const u=S.units[s];V.u[s]={x:u.x,y:u.y,tx:u.x,ty:u.y,ox:0,oy:0,flash:0,glitch:0,flip:s===0?1:-1,sq:0,sqk:0,spd:13,trail:[]};V.hp[s]=u.hp;V.hpG[s]=u.hp;
     addFx({kind:'spawnIn',x:u.x,y:u.y,color:TEAM[s],dur:1100,delay:s*260});}
@@ -2773,8 +2791,7 @@ function sparks(px,py,color,n,spd,opt={}){
 }
 function hudHit(side){const el=document.querySelector('#hud .p'+side);if(!el)return;el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');}
 function floatNum(s,text,color,size,opt={}){
-  const p=unitPx(s);
-  V.floats.push({kind:'num',text,color,size:size||C*.42,x:p.x+(Math.random()-.5)*C*.22,y:p.y-C*.45,y0:p.y-C*.45,vy:-C*.07,t0:now(),dur:1200/SPEED,b:0,big:!!opt.big,rot:(Math.random()-.5)*.18});
+  Presentation.number(s,text,color,size||C*.42,!!opt.big);
 }
 function footLabel(s,text,color){
   const p=unitPx(s);
@@ -2783,27 +2800,25 @@ function footLabel(s,text,color){
   const base=Math.min(p.y+C*.52,BW-C*.16);const y=base+C*.52>BW?base-live*C*.3:base+live*C*.28;
   V.floats.push({kind:'label',side:s,text,color,x:p.x,y,t0:now(),dur:1050/SPEED});
 }
-function cutinShow(cls,cc,frame,weapon,side,sub,name,note,ms){
+function cutinShow(cls,cc,side,sub,name,note,ms){
   const el=$('cutin');if(!el)return;
   el.className='';void el.offsetWidth;
   el.style.setProperty('--cc',cc);el.style.setProperty('--cd',Math.round(ms/SPEED)+'ms');
   $('ciSub').textContent=sub;$('ciName').innerHTML=rb(name);$('ciNote').textContent=note||'';
-  const cv=$('ciCv'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
-  try{drawMechFit(g,frame,weapon,PAL[side][frame],12,12,276,276,side?-1:1,now(),{});}catch(e){}
+  Presentation.portrait($('ciCv'),side,1);
   el.className='show'+(cls?' '+cls:'');
   clearTimeout(UI._ci);UI._ci=setTimeout(()=>{el.className='';},ms/SPEED);
 }
 function showCutin(side,key){
   const u=S.units[side],d=ULTS[key];
-  cutinShow('',side?'#c0176a':'#0aa6c2',u.frame,u.weapon,side,u.frame+' // ULTIMATE',d.name,key==='PHANTOM_MIRAGE'?'分身出現 — 本体はどっち？':'',1100);
+  cutinShow('',side?'#c0176a':'#0aa6c2',side,u.frame+' // ULTIMATE',d.name,key==='PHANTOM_MIRAGE'?'分身出現 — 本体はどっち？':'',1100);
   V.sflash={color:'#ffffff',a:.18,t0:now(),dur:200};V.shake=Math.max(V.shake,8);
 }
 function showHackCutin(hackerSide){
-  const u=S.units[hackerSide];
-  if(hackerSide===0)cutinShow('hack','#0c5a33',u.frame,u.weapon,0,'ENGINEER // ULTIMATE','ACCESS GRANTED','相手の予約を取得 — 行動を組み直せ',1300);
-  else cutinShow('hack','#0c5a33',u.frame,u.weapon,1,'WARNING // INTRUSION','SYSTEM HACKED','予約が読まれている…',1500);
+  if(hackerSide===0)cutinShow('hack','#0c5a33',0,'ENGINEER // ULTIMATE','ACCESS GRANTED','相手の予約を取得 — 行動を組み直せ',1300);
+  else cutinShow('hack','#0c5a33',1,'WARNING // INTRUSION','SYSTEM HACKED','予約が読まれている…',1500);
 }
-function banner(text,sub,color,dur=1150,y=.46){V.banner={text,sub,color,t0:now(),dur:dur/SPEED,y};}
+function banner(text,sub,color,dur=1150,y=.46,finish=false){V.banner={text,sub,color,finish,t0:now(),dur:dur/SPEED,y};}
 function awayY(gy){return gy<N/2?.8:.2;}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(UI._tt);UI._tt=setTimeout(()=>t.classList.remove('show'),1300);}
 
@@ -2850,7 +2865,7 @@ function handleEvent0(type,d){
       floatNum(d.side,String(d.amount),d.side===0?(big?'#ff3355':'#ff5f7a'):(big?'#ffe14d':'#ff8a2a'),C*(big?.6:.46),{big});
       sparks(p.x,p.y,TEAM[d.side],12,4,{type:'spark',life:16});sparks(p.x,p.y,'#ffffff',6,3,{type:'spark',life:12});embers(p.x,p.y,TEAM[d.side],3,.4);
       debris(p.x,p.y,'#5a6a86',big?6:3,3.5);
-      addFx({kind:'hitring',px:p.x,py:p.y,color:TEAM[d.side],rot:Math.random(),dur:380});
+      addFx({kind:'hitring',px:p.x,py:p.y,color:TEAM[d.side],rot:Math.random(),big,dur:380});
       V.shake=Math.max(V.shake,Math.min(16,4+d.amount*.22));
       V.hitstop=now()+(d.amount>=30?80:40)/SPEED;
       if(big)V.sflash={color:'#ffffff',a:.12,t0:now(),dur:150};
@@ -2868,7 +2883,7 @@ function handleEvent0(type,d){
       addFx({kind:'down',px:p.x,py:p.y,color:TEAM[d.side],dur:1100});
       for(let i=0;i<4;i++)addFx({kind:'burst',x:u.x+(Math.random()-.5)*.7,y:u.y+(Math.random()-.5)*.7,color:i%2?TEAM[d.side]:'#ff9a2a',dur:560,delay:120+i*140});
       sparks(p.x,p.y,TEAM[d.side],36,7,{type:'spark',life:30});sparks(p.x,p.y,'#ffffff',16,5,{type:'spark',life:22});debris(p.x,p.y,'#4a5670',16,6);embers(p.x,p.y,'#ff9a2a',12,.6);smoke(p.x,p.y,8,'#1c1f28',{life:80,a:.6});
-      V.shake=20;V.hitstop=now()+220/SPEED;V.sflash={color:'#ffffff',a:.3,t0:now(),dur:360};banner('K.O.!!','FORCED LOGOUT',TEAM[d.side],1200,awayY(u.y));
+      V.shake=20;V.hitstop=now()+220/SPEED;V.sflash={color:'#ffffff',a:.3,t0:now(),dur:360};banner('K.O.',u.frame+'  //  SYSTEM DOWN',TEAM[d.side],1200,awayY(u.y),true);
       log(tagName(d.side)+' <span class="d">SYSTEM DOWN — 強制ログアウト</span>','sys');break;}
     case 'stun':floatNum(d.side,'STUN','#ffb02a',C*.34);log(tagName(d.side)+' <span class="w">スタン！残り行動キャンセル</span>','p'+d.side);refreshHUD();break;
     case 'cancel':footLabel(d.side,'CANCEL','#8a9ab8');log(tagName(d.side)+' スタン中 — 行動キャンセル','p'+d.side);break;
@@ -3487,37 +3502,23 @@ function drawPlanning(g,t){
   drawThreat(g,t);
   if(UI.hack)drawHackIntel(g,t);
   const u=S.units[0];if(!u||!u.alive)return;
+  if(Arcade.reduced)t=0;
   let sim=simPlan();
+  const marks=Presentation.tracks(g,sim,u,t);
   if(sim.D){const D=sim.D,pc2='#c77dff';
-    D.steps.forEach((st,i)=>{const a=st.a;
-      if(a.type==='move'){g.strokeStyle=hexA(pc2,.75);g.lineWidth=2;g.setLineDash([3,4]);g.lineDashOffset=-t*.03;line(g,cxOf(st.from.x),cxOf(st.from.y),cxOf(st.to.x),cxOf(st.to.y));g.setLineDash([]);
-        g.fillStyle=pc2;g.beginPath();g.arc(cxOf(st.to.x),cxOf(st.to.y),C*.06,0,Math.PI*2);g.fill();}
-      else if(a.type==='attack'){const geo=previewGeom('atk',u.weapon,st.from.x,st.from.y,st.from.x+a.rx,st.from.y+a.ry,st.xray&&xrTgt(WEAPONS[u.weapon]));drawGeom(g,geo,pc2,false);numBadge(g,clamp(st.from.x+a.rx,0,N-1),clamp(st.from.y+a.ry,0,N-1),i+1,pc2);}
-      else if(a.type==='skill'&&(a.rx||a.ry)){const tx=clamp(st.from.x+a.rx,0,N-1),ty=clamp(st.from.y+a.ry,0,N-1);bracket(g,tx,ty,pc2,.8,3);numBadge(g,tx,ty,i+1,pc2);}});
     const dcur=S.decoys[0];
     if(!dcur||D.x!==dcur.x||D.y!==dcur.y){bracket(g,D.x,D.y,pc2,.85,3);g.fillStyle=pc2;g.font='700 '+Math.round(C*.14)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='bottom';g.fillText('DECOY',cxOf(D.x),D.y*C+C-3);}}
-  sim.steps.forEach((st,i)=>{
-    const a=st.a;
-    if(a.type==='move'){g.strokeStyle=hexA('#00f0ff',.6);g.lineWidth=2;g.setLineDash([4,4]);g.lineDashOffset=-t*.03;line(g,cxOf(st.from.x),cxOf(st.from.y),cxOf(st.to.x),cxOf(st.to.y));g.setLineDash([]);
-      g.fillStyle='#00f0ff';g.beginPath();g.arc(cxOf(st.to.x),cxOf(st.to.y),C*.06,0,Math.PI*2);g.fill();}
-    else if(a.type==='attack'){const W=WEAPONS[u.weapon];const geo=previewGeom('atk',u.weapon,st.from.x,st.from.y,st.from.x+a.rx,st.from.y+a.ry,st.xray&&xrTgt(W));drawGeom(g,geo,W.color,false);
-      const tx=clamp(st.from.x+a.rx,0,N-1),ty=clamp(st.from.y+a.ry,0,N-1);numBadge(g,tx,ty,i+1,W.color);}
-    else if(a.type==='ult'&&(a.rx||a.ry||a.key==='ORBITAL_STRIKE')){const tx=clamp(st.from.x+a.rx,0,N-1),ty=clamp(st.from.y+a.ry,0,N-1);drawGeom(g,previewGeom('ult',a.key,st.from.x,st.from.y,tx,ty),ULT_COLOR,false);numBadge(g,tx,ty,i+1,ULT_COLOR);}
-    else if(a.type==='skill'&&(a.rx||a.ry)){const tx=clamp(st.from.x+a.rx,0,N-1),ty=clamp(st.from.y+a.ry,0,N-1);
-      if(a.key==='HOOK'){const geo=previewGeom('sk','HOOK',st.from.x,st.from.y,tx,ty);drawGeom(g,geo,'#2dffa8',false);}
-      else{bracket(g,tx,ty,'#2dffa8',.8,3);}numBadge(g,tx,ty,i+1,'#2dffa8');}
-  });
   if(sim.x!==u.x||sim.y!==u.y){
     const pal=PAL[0][u.frame],gx=cxOf(sim.x),gy=cxOf(sim.y);
     g.save();g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(gx,gy+C*.3,0,gx,gy+C*.3,C*.5);rg.addColorStop(0,'rgba(0,240,255,.25)');rg.addColorStop(1,'rgba(0,240,255,0)');g.fillStyle=rg;g.fillRect(sim.x*C,sim.y*C,C,C);g.restore();
     drawMech(g,u.frame,u.weapon,RIMPAL[0],gx,gy-C*.05,C*1.02,V.u[0]?V.u[0].flip:1,t,{alpha:.22+.08*Math.sin(t*.006),noGlow:true,state:'idle',dir:facingName(u.facing)});
     drawMech(g,u.frame,u.weapon,pal,gx,gy-C*.05,C*1.02,V.u[0]?V.u[0].flip:1,t,{alpha:.3,state:'idle',dir:facingName(u.facing)});
-    const sy=sim.y*C+((t*.05)%C);g.fillStyle='rgba(0,240,255,.35)';g.fillRect(sim.x*C+3,sy,C-6,1.5);
+    const sy=sim.y*C+(Arcade.reduced?C/2:(t*.05)%C);g.fillStyle='rgba(0,240,255,.35)';g.fillRect(sim.x*C+3,sy,C-6,1.5);
     g.save();g.setLineDash([3,3]);g.strokeStyle=hexA('#00f0ff',.7);g.lineWidth=1.2;g.strokeRect(sim.x*C+4,sim.y*C+4,C-8,C-8);g.restore();
     const dz=UI.threat&&threatNow().has(sim.x+','+sim.y);
     g.fillStyle=dz?'#ff2a8a':'#00f0ff';g.font='700 '+Math.round(C*.15)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='bottom';g.fillText(dz?'DANGER':'PLAN',gx,sim.y*C+C-3);
   }
-  if(!UI.mode)return;
+  if(!UI.mode)return marks;
   if(UI.actor==='d'&&sim.D)sim=sim.D;
   const col=modeColor();
   const tgt=UI.tgt;
@@ -3526,7 +3527,7 @@ function drawPlanning(g,t){
     for(const d of DIR8){let x=sim.x,y=sim.y,s=0;while(inB(x+d[0],y+d[1])&&s<(UI.range||N)){x+=d[0];y+=d[1];s++;}if(s)line(g,cxOf(sim.x),cxOf(sim.y),cxOf(x),cxOf(y));}
     g.restore();
   }
-  const pul=.55+.45*Math.sin(t*.008);
+  const pul=Arcade.reduced?.55:.55+.45*Math.sin(t*.008);
   for(const c of UI.cells){g.fillStyle=hexA(col,.1+.05*pul);g.fillRect(c.x*C+1,c.y*C+1,C-2,C-2);
     const isE=enemyCells().some(q=>q.x===c.x&&q.y===c.y);bracket(g,c.x,c.y,isE?'#ff2a8a':col,.45+.35*pul,3);}
   const aim=UI.sel||UI.hover;
@@ -3534,15 +3535,16 @@ function drawPlanning(g,t){
   if(aim&&!pc&&UI.sel)bracket(g,aim.x,aim.y,'#ff5a88',1,2);
   if(pc){
     if(UI.mode==='move'){const cell=UI.cells.find(c=>c.x===pc.x&&c.y===pc.y);if(cell&&cell.path){let x=sim.x,y=sim.y;glowPath(g,'#00f0ff',3,1,()=>{g.beginPath();g.moveTo(cxOf(x),cxOf(y));let xx=x,yy=y;for(const d of cell.path){xx+=d[0];yy+=d[1];g.lineTo(cxOf(xx),cxOf(yy));}});bracket(g,pc.x,pc.y,'#ffffff',.95,2);
-      numBadge(g,pc.x,pc.y,cell.path.length,'#ffe14d');}}
+      marks.push({x:pc.x,y:pc.y,n:cell.path.length,aim:true,color:'#ffe14d'});}}
     else{
       const kind=UI.mode==='atk'?'atk':UI.mode==='ult'?'ult':'sk';const key=UI.mode==='atk'?u.weapon:UI.mode==='ult'?u.ult:u.skills[+UI.mode.slice(2)].key;
       const geo=previewGeom(kind,key,sim.x,sim.y,pc.x,pc.y,sim.xray&&xrTgt(WEAPONS[u.weapon]));
       drawGeom(g,geo,col,true);
       if(kind==='atk'&&['throw','lob','lob3'].includes(WEAPONS[key].tgt)){g.save();g.setLineDash([4,4]);g.lineDashOffset=-t*.04;g.strokeStyle=hexA(col,.85);g.lineWidth=1.6;g.beginPath();const x0=cxOf(sim.x),y0=cxOf(sim.y),x1=cxOf(pc.x),y1=cxOf(pc.y);g.moveTo(x0,y0);g.quadraticCurveTo((x0+x1)/2,Math.min(y0,y1)-C*1.2,x1,y1);g.stroke();g.restore();}
-      bracket(g,pc.x,pc.y,'#ffffff',.95,1);
+      marks.push({x:pc.x,y:pc.y,aim:true,color:kind==='atk'?'#ffa046':col});
     }
   }
+  return marks;
 }
 
 /* ── MIRAGE decoys: identical to the real body for the rival; translucent for their owner ── */
@@ -3989,7 +3991,7 @@ function drawOneFx(g,f,p,t){
       for(let i=0;i<3;i++){g.strokeStyle=hexA('#c77dff',a*(1-i*.25));g.lineWidth=2;g.beginPath();g.arc(bx,by,C*(.28+i*.1),-Math.PI/2,-Math.PI/2-Math.PI*2*(1-p)*(1-i*.2),true);g.stroke();}
       g.restore();break;}
     case 'ring':{const cx=cxOf(f.x),cy=cxOf(f.y);g.save();g.globalCompositeOperation='lighter';g.strokeStyle=hexA(f.color,a);g.lineWidth=2;g.beginPath();g.arc(cx,cy,C*lerp(f.r0||.1,f.r1||.5,easeOut(p)),0,Math.PI*2);g.stroke();g.restore();break;}
-    case 'hitring':{g.save();g.globalCompositeOperation='lighter';g.strokeStyle=hexA(f.color,a);g.lineWidth=3*a+1;g.beginPath();g.arc(f.px,f.py,C*(.2+.55*easeOut(p)),0,Math.PI*2);g.stroke();
+    case 'hitring':{if(f.big)Presentation.impact(g,f,p);g.save();g.globalCompositeOperation='lighter';g.strokeStyle=hexA(f.color,a);g.lineWidth=3*a+1;g.beginPath();g.arc(f.px,f.py,C*(.2+.55*easeOut(p)),0,Math.PI*2);g.stroke();
       for(let i=0;i<8;i++){const an=i*Math.PI/4+f.rot,r0=C*(.25+.4*p),r1=r0+C*.2*a;g.strokeStyle=hexA('#ffffff',a);g.lineWidth=2;line(g,f.px+Math.cos(an)*r0,f.py+Math.sin(an)*r0,f.px+Math.cos(an)*r1,f.py+Math.sin(an)*r1);}
       g.restore();if(p<.25)flare(g,f.px,f.py,C*.4*(1-p/.25),f.color,1-p/.25,f.rot);break;}
     case 'clash':{const cx=cxOf(f.x),cy=cxOf(f.y);
@@ -4002,6 +4004,7 @@ function drawOneFx(g,f,p,t){
       if(p<.25)flare(g,cx,cy,C*.5*(1-p/.25),'#ff8a2a',1-p/.25,0);
       g.font='900 '+Math.round(C*.26)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='rgba(2,3,10,'+a+')';g.strokeText('CRASH!',cx,cy-C*.55);g.fillStyle=hexA('#ff8a2a',a);g.fillText('CRASH!',cx,cy-C*.55);break;}
     case 'down':{
+      Presentation.impact(g,{...f,rot:.23},p);
       g.save();g.globalCompositeOperation='lighter';
       for(let i=0;i<2;i++){const q=clamp((p-i*.15)/.85,0,1);g.strokeStyle=hexA(i?'#ffffff':f.color,(1-q)*.9);g.lineWidth=5*(1-q)+1;g.beginPath();g.arc(f.px,f.py,C*(.2+2.2*easeOut(q)),0,Math.PI*2);g.stroke();}
       const R=C*1.1*easeOut(Math.min(1,p/.4));const rg=g.createRadialGradient(f.px,f.py,0,f.px,f.py,R);rg.addColorStop(0,hexA('#ffffff',Math.max(0,1-p*2)));rg.addColorStop(.4,hexA('#ffcf4a',.8*a));rg.addColorStop(1,hexA(f.color,0));g.fillStyle=rg;g.beginPath();g.arc(f.px,f.py,R,0,Math.PI*2);g.fill();
@@ -4020,13 +4023,7 @@ function drawFloats(g){
     const p=(T-f.t0)/f.dur;if(p>=1)return false;
     g.save();
     if(f.kind==='num'){
-      f.vy+=C*.0048;f.y+=f.vy;if(f.y>f.y0&&f.b<1){f.y=f.y0;f.vy=-f.vy*.42;f.b++;}if(f.b>=1&&f.y>f.y0)f.y=f.y0;
-      const a=p<.75?1:1-(p-.75)/.25;const sc=p<.08?.5+p/.08*.75:1.25-Math.min(.25,(p-.08)*1.2);
-      g.globalAlpha=a;g.translate(f.x,f.y);g.rotate(f.rot||0);g.scale(sc,sc);g.font='900 '+Math.round(f.size)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='middle';
-      g.lineJoin='round';g.lineWidth=Math.max(4,f.size*.22);g.strokeStyle='#02030a';g.strokeText(f.text,0,0);
-      const gr=g.createLinearGradient(0,-f.size*.45,0,f.size*.45);gr.addColorStop(0,'#ffffff');gr.addColorStop(.5,f.color);gr.addColorStop(1,mixHex(f.color,'#000000',.3));
-      if(f.big){g.shadowColor=f.color;g.shadowBlur=16;}g.fillStyle=gr;g.fillText(f.text,0,0);g.shadowBlur=0;
-      if(f.big){g.fillStyle=hexA(f.color,.9);const w=g.measureText(f.text).width;poly(g,[-w*.6,f.size*.42,w*.62,f.size*.34,w*.6,f.size*.42,-w*.62,f.size*.5]);g.fill();}
+      Presentation.drawNumber(g,f,p);
     }else{
       const a=p<.12?p/.12:p<.7?1:1-(p-.7)/.3;const y=f.y-p*C*.14;
       g.globalAlpha=a;g.font='700 '+Math.round(C*.17)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='middle';
@@ -4042,19 +4039,7 @@ function drawFloats(g){
 }
 function drawBanner(g){
   const b=V.banner;if(!b)return;const p=(now()-b.t0)/b.dur;if(p>=1){V.banner=null;return;}
-  const e=p<.16?easeOut(p/.16):p>.82?1-(p-.82)/.18:1;const cy=BW*(b.y||.46),h=C*1.4*e;
-  g.save();
-  g.fillStyle='rgba(2,3,9,.84)';g.fillRect(0,cy-h/2,BW,h);
-  g.save();g.beginPath();g.rect(0,cy-h/2,BW,h);g.clip();g.globalCompositeOperation='lighter';g.fillStyle=hexA(b.color,.09);
-  const off=(now()*.15)%(C*.6);for(let x=-h-C;x<BW+h;x+=C*.6){poly(g,[x+off,cy-h/2,x+off+C*.24,cy-h/2,x+off+C*.24-h,cy+h/2,x+off-h,cy+h/2]);g.fill();}
-  g.restore();
-  g.fillStyle=b.color;g.fillRect(0,cy-h/2,BW,2);g.fillRect(0,cy+h/2-2,BW,2);
-  poly(g,[0,cy-h/2,C*.6*e,cy-h/2,C*.25*e,cy+h/2,0,cy+h/2]);g.fill();poly(g,[BW,cy-h/2,BW-C*.25*e,cy-h/2,BW-C*.6*e,cy+h/2,BW,cy+h/2]);g.fill();
-  if(e>.3){const off2=p<.16?(1-e)*BW*.4:p>.82?-(1-e)*BW*.4:0;g.font='900 '+Math.round(C*.52)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='middle';
-    if(Math.random()<.3){g.fillStyle=hexA('#ff2a8a',.8);g.fillText(b.text,BW/2+off2+4,cy-C*.12);g.fillStyle=hexA('#00f0ff',.8);g.fillText(b.text,BW/2+off2-4,cy-C*.12);}
-    g.fillStyle='#ffffff';g.shadowColor=b.color;g.shadowBlur=18;g.fillText(b.text,BW/2+off2,cy-C*.12);g.shadowBlur=0;
-    if(b.sub){g.font='400 '+Math.round(C*.3)+'px VT323,DotGothic16';g.fillStyle=b.color;g.fillText(b.sub,BW/2-off2*.5,cy+C*.32);}}
-  g.restore();
+  Presentation.ribbon(g,b,p);
 }
 
 /* ── post: bloom from a squared, downsampled copy of the frame ── */
@@ -4088,9 +4073,24 @@ function drawHeadroom(g,t){
   if(!TOP)return;
   const lg=g.createLinearGradient(0,0,0,TOP);lg.addColorStop(0,'rgba(4,8,20,0)');lg.addColorStop(1,'rgba(10,20,44,.9)');g.fillStyle=lg;g.fillRect(0,0,BW,TOP);
   g.fillStyle='rgba(0,240,255,.35)';g.fillRect(0,TOP-1,BW,1);
-  const x=(t*.08)%(BW+80)-40;const hg=g.createLinearGradient(x-40,0,x+40,0);hg.addColorStop(0,'rgba(0,240,255,0)');hg.addColorStop(.5,'rgba(160,250,255,.8)');hg.addColorStop(1,'rgba(0,240,255,0)');g.fillStyle=hg;g.fillRect(x-40,TOP-1.5,80,2);
-  g.font='600 '+Math.max(8,Math.round(TOP*.34))+'px Orbitron,DotGothic16';g.textBaseline='middle';g.fillStyle=Arcade.header?'#acc6e7':'rgba(136,160,195,.8)';
-  g.textAlign='left';g.fillText(Arcade.header||(S.zone?'REPLAY '+pad2(S.zone):'ARENA '+N+'×'+N),6,TOP*.5,BW*.5);g.textAlign='right';g.fillText(S.zone?fieldLabel():Arcade.training()?'STEP '+S.turn+' / 2':S?('SEED '+(S.seed>>>0).toString(16).toUpperCase().slice(-6)):'',BW-6,TOP*.5);
+  const x=Arcade.reduced?-40:(t*.08)%(BW+80)-40;const hg=g.createLinearGradient(x-40,0,x+40,0);hg.addColorStop(0,'rgba(0,240,255,0)');hg.addColorStop(.5,'rgba(160,250,255,.8)');hg.addColorStop(1,'rgba(0,240,255,0)');g.fillStyle=hg;g.fillRect(x-40,TOP-1.5,80,2);
+  const signal=S.zone?SECTORS[S.zone-1].color:TEAM[0];
+  const title=Arcade.header||(S.zone?'REPLAY '+pad2(S.zone):'ARENA '+N+'×'+N);
+  const status=S.zone?fieldLabel():Arcade.training()?'STEP '+S.turn+' / 2':
+    S.phase==='exec'?'EXECUTE':UI.mode==='move'?'MOVE':UI.mode==='atk'?'TARGET':
+    UI.mode==='ult'?'ULTIMATE':UI.mode?'SKILL':UI.plan.length?'PLAN  '+pad2(UI.plan.length):'SEED '+(S.seed>>>0).toString(16).toUpperCase().slice(-6);
+  g.save();
+  g.font='700 '+Math.max(8,Math.round(TOP*.34))+'px Orbitron,DotGothic16';
+  g.textBaseline='middle';g.textAlign='left';
+  g.fillStyle=signal;
+  for(let i=0;i<3;i++){
+    const x=TOP*(.15+i*.13);
+    poly(g,[x,TOP*.69,x+TOP*.09,TOP*.31,x+TOP*.16,TOP*.31,x+TOP*.07,TOP*.69]);g.fill();
+  }
+  g.fillStyle='#c3dafa';g.fillText(title,TOP*.68,TOP*.52,BW*.47);
+  g.textAlign='right';g.fillStyle=S.zone?signal:S.phase==='exec'?'#ffe14d':'#98bee8';
+  g.fillText(status,BW-TOP*.25,TOP*.52,BW*.39);
+  g.restore();
 }
 function renderGame(t,dt){
   if(!S||!S.units||!S.units[0]||!S.units[1]||!bctx||!V.u[0]||!V.u[1]||!board.width)return;
@@ -4109,13 +4109,13 @@ function renderGame(t,dt){
   V.shake*=Math.max(0,1-dt*9);const sx=(Math.random()-.5)*V.shake,sy=(Math.random()-.5)*V.shake;
   g.save();g.translate(sx,sy);
   g.drawImage(bgCanvas,0,0,BW,BW);
-  drawArenaLive(g,t);drawDecals(g);if(S.zone)drawField(g,t);drawSpikes(g,t);drawHazards(g,t);drawUnitUnder(g,t);drawWallsLive(g,t);
-  drawPlanning(g,t);if(S.zone)drawFieldPins(g);drawUnits(g,t,pdt);drawUnitBuffs(g,t);drawFxAll(g,t);drawParticles(g,pdt);drawAmbient(g,pdt,t);drawFloats(g);
+  if(!Arcade.reduced)drawArenaLive(g,t);drawDecals(g);if(S.zone)drawField(g,t);drawSpikes(g,t);drawHazards(g,t);drawUnitUnder(g,t);drawWallsLive(g,t);
+  const marks=drawPlanning(g,t);if(S.zone)drawFieldPins(g);drawUnits(g,t,pdt);drawUnitBuffs(g,t);drawFxAll(g,t);drawParticles(g,pdt);if(!Arcade.reduced)drawAmbient(g,pdt,t);drawFloats(g);
   g.restore();
   drawBanner(g);
   if(!Arcade.reduced)bloomPass();
   g.setTransform(DPR,0,0,DPR,0,TOP*DPR);
-  vignette(g);Arcade.guideCell(g,t);
+  vignette(g);if(!V.banner)Presentation.markers(g,marks,t);Arcade.guideCell(g,t);
   if(V.sflash&&!Arcade.reduced){const q=(now()-V.sflash.t0)/((V.sflash.dur||260)/SPEED);if(q>=1)V.sflash=null;else{g.save();g.globalCompositeOperation='lighter';g.fillStyle=hexA(V.sflash.color,V.sflash.a*(1-q));g.fillRect(0,0,BW,BW);g.restore();}}
 }
 
@@ -4236,7 +4236,15 @@ function chipLabel(a,u){
 function renderChips(){
   const el=$('chips');if(!el||!S)return;
   const plan=['plan','wait'].includes(S.phase)?UI.plan:(UI.execPlan||[]);const u=S.units[0];
-  if(!plan.length){el.innerHTML='<span class="qempty">'+(S.phase==='plan'?'行動を予約（空なら待機）':'—')+'</span>';return;}
+  const executing=S.phase==='exec';
+  $('qbar').classList.toggle('playing',executing);
+  $('stepNo').textContent=executing&&UI.stepIdx>=0?pad2(UI.stepIdx+1):'—';
+  const previous=el.classList.contains('queued')?el.childElementCount:0;
+  el.classList.toggle('queued',!!plan.length);
+  if(!plan.length){
+    el.innerHTML='<span class="qempty">'+(S.phase==='plan'?'行動を予約　空なら待機':S.over?'終了':'待機中')+'</span>';
+    return;
+  }
   const editable=S.phase==='plan'&&!UI.replay;
   const tag=editable?'button':'span';
   let body=0,twin=0;
@@ -4244,11 +4252,13 @@ function renderChips(){
     const L=chipLabel(a,u),step=a.d?twin++:body++;
     if(a.key==='PHANTOM_MIRAGE')twin=body;
     const st=S.phase==='exec'?(step<UI.stepIdx?' done':step===UI.stepIdx?' run':''):'';
-    const edit=editable?' data-step="'+i+'" title="この手以降を取り消す"':'';
-    return '<'+tag+edit+' class="chip k-'+L.k+st+'"><i>'+pad2(step+1)+'</i>'+(L.s?'MOVE ':'')+L.t+'</'+tag+'>';
+    const label=(L.s?'MOVE ':'')+L.t;
+    const edit=editable?' data-step="'+i+'" title="'+label+'　この手以降を取り消す" aria-label="'+(step+1)+'手目 '+label+' 以降を取り消す"':'';
+    const fx=editable&&i>=previous?' added':'';
+    return '<'+tag+edit+' class="chip k-'+L.k+st+fx+'"><i>'+(step+1)+'</i><b>'+L.t+'</b></'+tag+'>';
   }).join('');
   const run=el.querySelector('.run');
-  el.scrollLeft=run?run.offsetLeft-el.offsetLeft:el.scrollWidth;
+  el.scrollLeft=run?run.offsetLeft:el.scrollWidth;
 }
 function skillState(slot){
   const u=S.units[0],sk=u.skills[slot];if(!sk)return {ok:false,why:'—'};
@@ -4300,11 +4310,12 @@ function refreshButtons(){
     const cv=$('sk'+i+'C');if(sk.cd>0){cv.classList.add('show');cv.innerHTML=sk.cd+'<small>TURN</small>';}else cv.classList.remove('show');
   }
   {const us=ultState(),b=$('bUlt'),rdy=!u.ultUsed&&u.gauge>=GAUGE_MAX;
-    if(planning&&decoyMode()){const dk=UI.actor==='d';$('ultN').innerHTML=dk?'★ 本体へ':'★ 分身へ';$('ultS').textContent=dk?'分身を操作中':'本体を操作中';b.style.setProperty('--g','100%');b.disabled=false;b.classList.toggle('ready',true);b.classList.toggle('on',dk);}
-    else{$('ultN').innerHTML='★ '+rb(ULT_SHORT[u.ult]);$('ultS').textContent=u.ultUsed?(S.decoys[0]?'ACTIVE':'USED'):rdy?(us.ok?'READY!':us.why):'GAUGE '+u.gauge+'%';
+    if(planning&&decoyMode()){const dk=UI.actor==='d';$('ultN').innerHTML=dk?'本体へ':'分身へ';$('ultS').textContent=dk?'分身を操作中':'本体を操作中';b.style.setProperty('--g','100%');b.disabled=false;b.classList.toggle('ready',true);b.classList.toggle('on',dk);}
+    else{$('ultN').innerHTML=rb(ULT_SHORT[u.ult]);$('ultS').textContent=u.ultUsed?(S.decoys[0]?'ACTIVE':'USED'):rdy?(us.ok?'READY!':us.why):'GAUGE '+u.gauge+'%';
     b.style.setProperty('--g',(u.ultUsed?0:clamp(u.gauge/GAUGE_MAX,0,1)*100)+'%');b.disabled=!planning||!us.ok;b.classList.toggle('ready',rdy);b.classList.toggle('on',UI.mode==='ult');}}
   $('ctrl').classList.toggle('one',u.skills.length===1);
-  $('bExec').querySelector('.bs').textContent=planning&&!UI.plan.length?'待機する':'同時実行';
+  $('bExec').querySelector('.bs').textContent=planning?(UI.plan.length?UI.plan.length+'手を実行':'待機する'):S.phase==='wait'?'相手の入力待ち':'同時実行';
+  $('bExec').classList.toggle('armed',planning&&!!UI.plan.length);
   $('bUndo').disabled=!planning||!UI.plan.length;$('bReset').disabled=!planning||(!UI.plan.length&&!UI.mode);$('bExec').disabled=!planning;
   $('bMove').classList.toggle('on',UI.mode==='move');$('bAtk').classList.toggle('on',UI.mode==='atk');
   $('bSk0').classList.toggle('on',UI.mode==='sk0');$('bSk1').classList.toggle('on',UI.mode==='sk1');
@@ -4932,7 +4943,7 @@ function netBegin(seed){
   log('◈ ONLINE ROOM '+NET.code+' — '+(NET.role==='host'?'HOST':'GUEST'),'sys');
   log(tagName(0)+' <span class="k">'+c0.frame+'</span> / '+WEAPONS[c0.weapon].name,'p0');
   log(tagName(1)+' <span class="k">'+RIVAL.frame+'</span> / '+WEAPONS[RIVAL.weapon].name+' / スキル非公開','p1');
-  banner('ONLINE — FIGHT!','VS '+RIVAL.name,'#2dffa8',1400);
+  Presentation.intro('ONLINE BATTLE');
   netStartClock();refreshAll();
 }
 function netStartClock(){
@@ -5050,7 +5061,7 @@ function startBattle(spec={}){
   log('◈ PHANTOM CLASH — '+RIVAL.name+' がエントリー','sys');
   log(tagName(0)+' <span class="k">'+c0.frame+'</span> / '+WEAPONS[c0.weapon].name,'p0');
   log(tagName(1)+' <span class="k">'+RIVAL.frame+'</span> / '+WEAPONS[RIVAL.weapon].name+' / スキル非公開','p1');
-  if(!Arcade.training())banner(Arcade.story()?Arcade.stage.zone:'READY... FIGHT!','VS '+RIVAL.name,'#ff2a8a',1400);
+  if(!Arcade.training())Presentation.intro(Arcade.story()?Arcade.stage.zone:'FREE BATTLE');
   planClock();
   refreshAll();
 }
@@ -5058,8 +5069,8 @@ function showResult(kind){
   $('toast').classList.remove('show');
   const T={win:['VICTORY','相手ファントムを強制ログアウト！'],lose:['DEFEAT','強制ログアウト… 次は勝てる'],draw:['DRAW','相打ち — 両者ログアウト']}[kind];
   if(S.disconnected)T[1]='相手が切断しました — 不戦勝';
-  if(UI.replay){T[1]='REPLAY — '+esc(S.units[0].name)+' VS '+esc(S.units[1].name);}
-  const rt=$('rT');rt.textContent=T[0];rt.dataset.t=T[0];rt.style.textShadow=kind==='win'?'0 0 24px rgba(0,240,255,.8)':kind==='lose'?'0 0 24px rgba(255,42,138,.8)':'0 0 24px rgba(255,225,77,.8)';
+  if(UI.replay){T[1]='REPLAY — '+S.units[0].name+' VS '+S.units[1].name;}
+  const rt=$('rT');rt.textContent=T[0];rt.dataset.t=T[0];
   $('rS').textContent=UI.replay?T[1]:T[1]+'（VS '+(RIVAL?RIVAL.name:'')+'）';
   const rb=$('bRematch').querySelector('.bs');if(rb)rb.textContent=NET.on?(NET.dropped?'—':'相手にも再戦を申請'):'同じ相手・新マップ';$('bRematch').disabled=!!(NET.on&&NET.dropped);
   $('rTurn').textContent=S.turn;$('rDealt').textContent=S.stats[0].dealt;$('rTaken').textContent=S.stats[0].taken;
@@ -5070,6 +5081,7 @@ function showResult(kind){
   if(missing)$('bWatch').hidden=true;
   $('bShare').hidden=missing;
   Arcade.result(kind);
+  Presentation.verdict(kind);
   hideDialogs();sound(kind);$('result').classList.add('show');
   $('result').querySelector('.rbox>.in').scrollTop=0;
 }
@@ -5251,14 +5263,23 @@ const STARTERS=[
   {label:'罠と砲撃',      tip:'地雷と壁で進路を絞り、1手先を狙って砲撃',        frame:'ENGINEER',weapon:'HOWITZER',skills:['MINE','WALL_GEN'],ult:'ORBITAL_STRIKE'},
 ];
 let skillSlot=1;
+function syncEquipmentSlots(){
+  document.querySelectorAll('.loadout button').forEach(button=>{
+    const {equip,skill}=button.dataset;
+    const active=!$('panel'+equip).hidden&&(skill==null||+skill===skillSlot);
+    button.setAttribute('aria-expanded',active);
+  });
+}
 function showTab(i){
   document.querySelectorAll('#equipTabs button').forEach((b,n)=>{
     b.setAttribute('aria-pressed',n===i);$('panel'+n).hidden=n!==i;
   });
+  syncEquipmentSlots();
   $('starterBlock').hidden=i!==0;
   document.querySelector('[data-fold="legend"]').hidden=i===0;
 }
 function refreshLoadout(){
+  syncEquipmentSlots();
   refreshCounterPicker();
   document.querySelectorAll('#slotPick button').forEach((b,i)=>{
     b.textContent=(i+1)+'  '+(CFG.skills[i]?SKILLS[CFG.skills[i]].name:'＋');
@@ -5272,6 +5293,19 @@ function refreshLoadout(){
 }
 function wireLoadout(){
   showTab(0);
+  document.querySelectorAll('.loadout button').forEach(button=>{
+    button.onclick=()=>{
+      const {equip,skill}=button.dataset;
+      if(skill!=null){
+        skillSlot=+skill;
+        refreshLoadout();
+      }
+      showTab(+equip);
+      const tabs=$('equipTabs');
+      if(tabs.getBoundingClientRect().bottom+200>innerHeight)tabs.scrollIntoView({block:'start'});
+      sound('select');
+    };
+  });
   document.querySelectorAll('#equipTabs button').forEach((b,i)=>b.onclick=()=>{
     const tabs=$('equipTabs'),pinned=tabs.getBoundingClientRect().top<=0;
     showTab(i);if(pinned)tabs.scrollIntoView({block:'start'});
@@ -5386,6 +5420,11 @@ function refreshSetup(){
   refreshLoadout();
   const f=FRAMES[CFG.frame],w=WEAPONS[CFG.weapon];
   const art=FRAME_ART[CFG.frame];
+  const bay=$('pv'),paint=CFG.frame+'/'+CFG.tone;
+  if(paint!==bay.dataset.paint){
+    bay.dataset.paint=paint;
+    scanStart=now();
+  }
   $('pvSerial').textContent='FRAME  /  '+pad2(Object.keys(FRAMES).indexOf(CFG.frame)+1);
   $('pvModel').textContent=ED.pro&&CFG.mech?CFG.mech:art.alias;
   $('pvName').textContent=f.name;
@@ -5435,9 +5474,10 @@ function paintCity(){
   }
   return layer;
 }
-let city;
+let city,scanStart=-Infinity;
 function renderSetupPreview(t){
   const cv=$('pv'),g=cv.getContext('2d');
+  if(Arcade.reduced)t=1000;
   if(!city)city=paintCity();
   g.drawImage(city,0,0);
   const accent=FRAME_ART[CFG.frame].fx;
@@ -5452,6 +5492,19 @@ function renderSetupPreview(t){
   g.restore();
   for(let i=1;i<=35;i++){const y=520-(i*317+t*.035)%440;g.fillStyle=hexA('#95faff',.45);g.fillRect(60+(i*281)%670,y,3,5);}
   drawMechFit(g,CFG.frame,CFG.weapon,PAL[0][CFG.frame],86,100,628,430,1,t,{});
+  const sweep=(t-scanStart)/480;
+  if(!Arcade.reduced&&sweep>=0&&sweep<1){
+    const y=100+sweep*436;
+    g.save();
+    g.globalCompositeOperation='lighter';
+    g.globalAlpha=Math.min(1,(1-sweep)*6);
+    const layer=g.createLinearGradient(0,y-85,0,y);
+    layer.addColorStop(0,'#00e5ff00');layer.addColorStop(1,'#00e5ff50');
+    g.fillStyle=layer;g.fillRect(175,y-85,450,85);
+    g.fillStyle='#9cfaff';g.fillRect(164,y-2,472,3);
+    for(const x of [164,633])g.fillRect(x,y-10,3,20);
+    g.restore();
+  }
   const row=$('poses');
   if(!row.offsetWidth)return;
   const ctx=row.getContext('2d'),active=Math.floor(t/1000)%4;
@@ -5523,6 +5576,7 @@ function onKey(e){
 
 function wire(){
   board=$('board');bctx=board.getContext('2d');
+  Presentation.wire();
   UI.touch=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
   board.addEventListener('pointermove',e=>{
     if(e.pointerType!=='mouse'||!UI.mode)return;

@@ -110,6 +110,7 @@ def arcade(page):
     page.locator('#opReturn').click()
     assert 'HEAVY' in page.locator('#missionBuild').text_content()
     page.locator('#launch').click()
+    assert page.evaluate("Arcade.reduced && !$('versus').classList.contains('enter')")
     assert page.evaluate("!UI.deadline && S.seed===9628 && cpuLevel()==='EASY'")
     page.locator('#bQuit').click()
     assert '残りHP 51以上' in page.locator('#missionIntel').inner_text()
@@ -124,6 +125,8 @@ def arcade(page):
         }""",[side,turn])
         page.locator('#result').wait_for()
     finish(0,1)
+    assert page.locator('#result').get_attribute('data-outcome')=='lose'
+    assert page.locator('#survivors .ally b').inner_text().startswith('0 / ')
     page.locator('#resultSupply').click()
     assert '6 枚' in page.locator('#ticketCount').text_content()
     page.locator('#supplyBack').click()
@@ -485,6 +488,9 @@ def cpu(page):
     page.keyboard.press('Enter')
     page.locator('#result').wait_for(timeout=5000)
     assert page.locator('#rT').inner_text() == 'VICTORY'
+    assert page.locator('#result').get_attribute('data-outcome')=='win'
+    assert page.locator('#survivors .rival b').inner_text().startswith('0 / ')
+    assert page.evaluate("!$('versus').classList.contains('enter')")
     assert page.evaluate("LAST_REPLAY.v===12 && validReplay({...LAST_REPLAY,v:11}) && validReplay({...LAST_REPLAY,v:10}) && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
     page.locator('#bWatch').click()
     assert page.evaluate("UI.replay && store('career').win===1")
@@ -523,6 +529,55 @@ def touch(page):
             assert rect['y'] >= -1 and rect['y']+rect['height'] <= h+1, (w,h,selector,rect)
     page.close()
     print('Touch targeting, layout passed')
+
+
+def presentation(page):
+    # The readout shortcuts must select the exact slot, including the first skill.
+    for part,tab in [('pvW',1),('pvS1',2),('pvS0',2),('pvU',3)]:
+        page.locator('#'+part).click()
+        assert page.locator('#panel'+str(tab)).is_visible()
+        assert page.locator('.loadout [aria-expanded="true"] b').get_attribute('id')==part
+        if tab==2:
+            assert page.locator('#slotPick .active').get_attribute('data-slot')==part[-1]
+    assert page.evaluate("""()=>{
+        RIVAL={...CFG,name:'RIVAL',skills:['WALL_GEN','MINE'],tone:'GOLD'};
+        startBattle({seed:81});
+        return $('versus').classList.contains('enter') &&
+               !$('versus').textContent.includes('MINE') &&
+               !$('versus').textContent.includes('WALL GEN');
+    }""")
+    page.keyboard.press("m")
+    assert not page.locator('#versus').is_visible()
+    assert page.evaluate("UI.mode==='move' && S.phase==='plan'")
+    assert page.evaluate("""()=>{
+        const portrait=cv=>cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+        const a=portrait($('face0')),b=portrait($('face1'));
+        return a.some(Boolean)&&b.some(Boolean)&&a.some((v,i)=>v!==b[i]);
+    }""")
+    page.evaluate("""exitMode(); S.map.forEach(row=>row.fill(0));
+        UI.plan=[{type:'move',dx:1,dy:0},{type:'move',dx:1,dy:0},
+            {type:'attack',rx:1,ry:0}]; afterPlanChange()""")
+    assert page.locator('#chips i').all_text_contents()==['1','2','3']
+    assert page.evaluate("""()=>{
+        const state=stateHash(),marks=Presentation.tracks(bctx,simPlan(),S.units[0],now());
+        return stateHash()===state&&marks.every((m,i)=>m.n===i+1&&m.x===m.n&&m.y===6);
+    }""")
+    page.locator('#chips button').nth(1).hover()
+    assert page.evaluate("Presentation.tracks(bctx,simPlan(),S.units[0],now())[1].selected")
+    page.locator('#chips button').nth(1).click()
+    assert page.evaluate("UI.plan.length===1")
+    assert page.evaluate("""()=>{
+        floatNum(1,'GUARD','#00f0ff',C*.36);
+        floatNum(1,'32','#ffe14d',C*.46);
+        const [a,b]=V.floats.filter(f=>f.kind==='num');
+        return Math.abs(a.y-b.y)>=(a.size+b.size)/2 && a.x+a.w/2<=BW;
+    }""")
+    page.evaluate("UI.execPlan=UI.plan; UI.stepIdx=0; S.phase='exec'; renderChips()")
+    assert page.locator('#stepNo').inner_text()=='01'
+    assert page.locator('#chips .run i').inner_text()=='1'
+    assert not page.locator('#apL').is_visible()
+    page.close()
+    print('Equipment shortcuts, portraits, skippable opening, plan markers and damage labels passed')
 
 
 def online(host, guest):
@@ -584,6 +639,7 @@ if __name__ == '__main__':
             if hangar: page.locator('#freeBtn').click()
             return page
 
+        presentation(load(browser.new_context()))
         attributes(load(browser.new_context()))
         predict_move(load(browser.new_context()))
         predict_move(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))

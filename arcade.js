@@ -70,6 +70,9 @@ const Arcade=(()=>{
   }
   function pilot(){
     const p=progress();
+    const campaign=$('missionBtn').querySelector('small');
+    const cleared=p.marks.every(mask=>mask&1);
+    campaign.textContent=cleared?'★ '+starTotal(p)+' / '+missions.length*3:frontier(p)?'STAGE '+pad2(frontier(p)+1):'CAMPAIGN';
     $('pilotRank').textContent='LV. '+pad2(level(p));
     $('pilotLabel').textContent=title(p);
     $('pilotBar').style.width=(p.xp%300/3)+'%';

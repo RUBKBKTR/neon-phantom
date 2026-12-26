@@ -559,3 +559,30 @@
  .counterSelect select{height:36px;font-size:12px}
  .counterSelect button{height:36px}
 }
+
+/* Title highlights and equipment shortcuts */
+.selection h1:after{content:"";position:absolute;pointer-events:none;inset:0;mask:url(assets/title.svg) 50% 0/100% auto no-repeat;background:linear-gradient(114deg,transparent 42%,#ffffff66 47%,#ffffffed 49%,#ffffff99 51%,transparent 55%);background-size:320% 100%;background-position:100% 0;animation:titleLight 8s .2s ease-in-out infinite}
+@keyframes titleLight{0%{background-position:100% 0}21%,100%{background-position:0 0}}
+#playMenu .lit i:last-child{animation:menuAdvance 1.65s ease-out infinite}
+@keyframes menuAdvance{0%,45%,100%{translate:0}24%{translate:4px}}
+#setup .loadout{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.loadout .lo{--trim:var(--g);min-width:0;min-height:42px;align-content:center;text-align:left;position:relative;background:linear-gradient(105deg,#192945,#0e1a31);border-left:2px solid var(--trim);padding:5px 15px 5px 9px;clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%)}
+.loadout .lo[data-equip="1"]{--trim:#ffab5f}
+.loadout .lo[data-equip="3"]{--trim:var(--y)}
+.loadout .lo span{color:var(--trim)}
+.loadout .lo:after{content:"";position:absolute;right:10px;height:6px;width:6px;transform:rotate(45deg);border:solid #bfcff4;border-width:1px 1px 0 0}
+.loadout .lo:is(:focus-visible,:hover,[aria-expanded=true]){background:color-mix(in srgb,var(--trim) 22%,#0a1730);box-shadow:inset 0 0 0 1px var(--trim)}
+.loadout .lo b{white-space:nowrap;text-overflow:ellipsis;min-width:0;overflow:hidden;letter-spacing:0}
+#setup .stat .bar i{transition:width .28s ease-out}
+#setup .cards .sel>.in{animation:selectGear .24s ease-out}
+@keyframes selectGear{from{box-shadow:inset 0 0 26px #49f6ff72}}
+@media(max-width:760px){
+ #setup .loadout{gap:4px;margin-top:5px;padding-top:5px}
+ .loadout .lo{min-height:32px;padding:3px 2px 3px 4px}
+ .loadout .lo:after{right:5px;top:6px;width:4px;height:4px}
+ .loadout .lo span{min-width:0;font-size:7px}
+ .loadout .lo b{font-size:clamp(8px,2.1vw,10px)}
+}
+@media(max-width:365px){
+ .loadout .lo b{font:400 12px/1 var(--fv)}
+}
