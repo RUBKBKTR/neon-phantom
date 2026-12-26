@@ -1023,7 +1023,11 @@ header.title{position:relative}
         <div id="equipTabs" aria-label="装備の種類"><button data-tab="0" aria-controls="panel0"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4l5 2h6l5-2 2 6-4 1-2 8-4 2-4-2-2-8-4-1z M7 10l5 3 5-3 M12 13v6"/></svg><span>FRAME<small>機体</small></span></button><button data-tab="1" aria-controls="panel1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21l5-5M4 12l8 8M7 13 18 2h4v4L11 17"/></svg><span>WEAPON<small>武器</small></span></button><button data-tab="2" aria-controls="panel2"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg><span>SKILL<small>スキル</small></span></button><button data-tab="3" aria-controls="panel3"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span>ULTIMATE<small>必殺技</small></span></button></div>
         <div class="equip" id="panel0"><h3>FRAME<i>01</i></h3><div class="cards f" id="cFrames"></div></div>
         <div class="equip" id="panel1" hidden><h3><span id="weaponFilter"><button class="active" data-cat="">ALL</button><button data-cat="近接">近接</button><button data-cat="射撃">射撃</button><button data-cat="特殊">特殊</button></span><button class="dtg" data-for="cWeapons">説明を表示 ▾</button></h3><div class="cards w" id="cWeapons"></div></div>
-        <div class="equip" id="panel2" hidden><h3><span id="slotPick"><button data-slot="0"></button><button data-slot="1"></button></span><button class="dtg" data-for="cSkills">説明を表示 ▾</button></h3><div class="cards s" id="cSkills"></div></div>
+        <div class="equip" id="panel2" hidden><h3><span id="slotPick"><button data-slot="0"></button><button data-slot="1"></button></span><button class="dtg" data-for="cSkills">説明を表示 ▾</button></h3><div class="resistPanel">
+          <div class="resistReadout"><b>装備中の耐性</b><strong id="equippedResists"></strong></div>
+          <div class="counterSelect"><select id="counterTarget" aria-label="相手の装備で対策を絞り込む"><option value="">相手の装備から対策を探す</option></select><button id="clearCounter" hidden>全表示</button></div>
+          <div id="counterInfo" aria-live="polite"></div>
+        </div><div class="cards s" id="cSkills"></div></div>
         <div class="equip" id="panel3" hidden><h3>ULTIMATE<i>04</i></h3><p class="unote">フレームごとに2種類から1つ。何を選んだかは相手に見えない。ゲージはだいたい6ターン目に満タン（被ダメージが多いほど早い）。1試合に1回だけ撃てる</p><div class="cards u" id="cUlts"></div></div>
 
         <div id="starterBlock"><h3>QUICK SET <small>おすすめ構成</small></h3><div class="starters" id="cStarters"></div></div>
@@ -1200,6 +1204,10 @@ header.title{position:relative}
     <p>まずは <b>MOVE</b> で移動先を選び、武器ボタンで攻撃するマスを選ぼう。<b>EXECUTE</b> で予約をまとめて実行。空のまま実行すると待機します。</p>
     <p>スマホはマスをタップして確認し、同じマスをもう一度タップして予約。PCはクリックで予約。矢印キーで照準を動かし、Space で予約できます。予約欄の手を押すと、その手以降を取り消せます。</p>
     <p>相手ファントムのHPを0にして<b>強制ログアウト</b>させたら勝ち。</p>
+    <h4>属性とレジスト</h4>
+    <p>スキルを装備すると、対応する属性のダメージを自動で軽減します。近接・遠隔は10%、波動・爆発などは20%。属性は武器やスキルごとに決まり、撃った距離では変わりません。</p>
+    <p>耐性は重複せず、最も高いものが1つ適用されます。例として、威力30の「遠隔・波動・衝撃」に遠隔と波動の耐性があると、波動の20%で24になります。衝突、自爆、反射、ステージの床は対象外です。</p>
+    <p>格納庫のスキル欄で相手の装備を選ぶと、ダメージを軽減するスキルや、発動すると効果を解除できるスキルを探せます。戦闘中はHP欄で自機の耐性と相手の武器属性を確認できます。</p>
     <h4>装備ガチャ</h4>
     <p>最初から使えるのはおすすめ4構成の武器とスキル、訓練のSHIELDです。ほかの装備はタイトルや格納庫の「ガチャ」で入手できます。武器とスキルでガチャが分かれ、同じ装備は重複しません。全機体で共有できます。</p>
     <h4>キャンペーンと記録</h4>
@@ -1282,6 +1290,7 @@ header.title{position:relative}
 <div id="scan"></div>
 
 <script src="supply.js"></script>
+<script src="attributes.js"></script>
 <script src="systems.js"></script>
 <script src="arcade.js"></script>
 <script>
@@ -1375,7 +1384,7 @@ const SKILLS={
   X_RAY:   {name:'X-RAY',   cd:4,ap:1,tgt:'none',desc:'このターン、自分の攻撃が壁を貫通'},
   WALL_GEN:{name:'WALL GEN',cd:5,ap:1,tgt:'square',range:3,desc:'3マス以内に耐久30の壁を生成。敵味方ともに壁を狙って破壊できる'},
   SWAP:    {name:'SWAP',    cd:6,ap:1,tgt:'swap',range:5,desc:'5マス以内の相手と位置を入れ替える'},
-  SILENCE: {name:'SILENCE', cd:4,ap:1,tgt:'none',desc:'相手のバフを解除し、次ターンはスキル封印＋BIT-2'},
+  SILENCE: {name:'SILENCE', cd:4,ap:1,tgt:'none',desc:'相手の強化・防御スキルの持続効果を解除。次ターンはスキル封印とBIT-2'},
   MINE:    {name:'MINE',    cd:4,ap:1,tgt:'square',range:2,desc:'2マス以内に見えない地雷を設置。相手が踏むと20（最大2個）'},
   REFLECT: {name:'REFLECT', cd:5,ap:1,tgt:'none',desc:'このターン最初に受ける攻撃を50%にし、残りの50%を相手へ跳ね返す'},
   ANCHOR:  {name:'ANCHOR',  cd:4,ap:1,tgt:'none',desc:'このターン、吹き飛ばし・引き寄せ・入替・スタン無効＆被ダメ-25%'},
@@ -1397,6 +1406,12 @@ const ULTS={
   SYSTEM_HACK:   {name:'HACK',   frame:'ENGINEER',tgt:'none',  role:'DEFENSE',desc:'予約しても相手には見えない。相手の予約が確定した瞬間に侵入し、相手の全行動を見てから15秒で自分の行動を組み直せる'},
   ORBITAL_STRIKE:{name:'STRIKE',frame:'ENGINEER',tgt:'any',   role:'OFFENSE',desc:'盤面のどこでも5×5を指定。次のターンの全行動の後に着弾して60ダメージ（予告は相手にも見える）'},
 };
+applyTraits(WEAPONS,WEAPON_TRAITS);
+applyTraits(SKILLS,SKILL_TRAITS);
+applyTraits(ULTS,ULT_TRAITS);
+const BUFFS=Object.values(SKILLS).filter(d=>d.status);
+const BLOCKERS=BUFFS.filter(d=>d.blocks);
+const DEBUFFS=[...Object.values(SKILLS),...Object.values(ULTS)].filter(d=>d.debuff);
 const ULT_SHORT={COUNTER_RUSH:'COUNTER',OVERDRIVE:'OVERDRIVE',IRON_WALL:'IRON WALL',GIGA_CANNON:'CANNON',PHANTOM_MIRAGE:'MIRAGE',STATIC_HAUNT:'HUNT',SYSTEM_HACK:'HACK',ORBITAL_STRIKE:'STRIKE'};
 const ULT_OF=f=>Object.keys(ULTS).filter(k=>ULTS[k].frame===f);
 const ULT_COLOR='#ffd23a';
@@ -1469,7 +1484,8 @@ function newMatch(seed,cfg0,cfg1,opt){
   let {map,spawns}=genMap(rng);
   if(opt.mirror)map=map.map((r,y)=>r.map((_,x)=>map[N-1-y][N-1-x]));
   const classic=!!opt.legacy||opt.replayVersion===7||opt.replayVersion===8;
-  S={seed,classic,zone:opt.zone||0,awake:false,modern:!opt.legacy&&(opt.replayVersion??10)>=10,effects:classic?V8_EFFECTS:EFFECTS,legacy:!!opt.legacy||opt.replayVersion===7,rs:(seed^0x9E3779B9)>>>0,map,wallHp:{},turn:1,step:0,phase:'plan',over:false,hostSide:opt.mirror?1:0,
+  const version=opt.replayVersion??11;
+  S={seed,classic,zone:opt.zone||0,awake:false,attributes:!opt.legacy&&version>=11,modern:!opt.legacy&&version>=10,effects:classic?V8_EFFECTS:EFFECTS,legacy:!!opt.legacy||opt.replayVersion===7,rs:(seed^0x9E3779B9)>>>0,map,wallHp:{},turn:1,step:0,phase:'plan',over:false,hostSide:opt.mirror?1:0,
      units:[makeUnit(0,cfg0,spawns[0],classic),makeUnit(1,cfg1,spawns[1],classic)],
      spikes:[],shells:[],mortars:[],burns:[],mines:[],orbitals:[],smokes:[],decoys:[null,null],stats:[{dealt:0,taken:0},{dealt:0,taken:0}]};
   const hp=SECTORS[S.zone-1]?.hp;
@@ -1493,7 +1509,7 @@ const tk=t=>t&&t.isDecoy?{dk:true}:{};
 function actors(){const o=[];for(const u of S.units)if(u&&u.alive)o.push(u);if(S.decoys)for(const d of S.decoys)if(d&&d.alive)o.push(d);return o;}
 function hitAt(x,y,ex){return unitAt(x,y,ex);}
 function seenAt(x,y,side){return unitAt(x,y,side);}
-function makeDecoy(u){return {isDecoy:true,owner:u,side:u.side,name:u.name,frame:u.frame,weapon:u.weapon,skills:u.skills,revealed:u.revealed,x:u.x,y:u.y,sx:u.x,sy:u.y,hp:u.hp,maxHp:u.maxHp,mv:u.mv,
+function makeDecoy(u,source='PHANTOM_MIRAGE'){return {source,isDecoy:true,owner:u,side:u.side,name:u.name,frame:u.frame,weapon:u.weapon,skills:u.skills,revealed:u.revealed,x:u.x,y:u.y,sx:u.x,sy:u.y,hp:u.hp,maxHp:u.maxHp,mv:u.mv,
   facing:u.facing,alive:true,moveDist:0,shield:false,stunned:false,xray:false,reflect:false,anchor:false,overclock:false,backstep:false,parryUntil:-1,fort:false,canceled:false,
   lockMv:0,silencedTurn:-1,nextApMod:0,iron:false,counter:null,gutsUsed:true,haunt:null,ultUsed:true,gauge:0,born:S.step,bornTurn:S.turn};}
 function killDecoy(t,why){
@@ -1559,6 +1575,7 @@ function dealDamage(t,amt,src){
     }
     if(S.zone===6&&S.awake)amt+=8;
   }
+  amt=resistDamage(t,amt,src);
   if(t.aegis){
     const absorbed=Math.min(7,amt);amt-=absorbed;
     ev('block',{side:t.side,amount:absorbed,...tk(t)});if(!amt)return 0;
@@ -1605,27 +1622,27 @@ function wallDamage(x,y,amt){
 }
 function stunUnit(t){
   if(!t||!t.alive)return;
-  if(t.anchor){ev('status',{side:t.side,text:'ANCHORED',...tk(t)});return;}
+  if(blocksEffect(t,'スタン')){ev('status',{side:t.side,text:'ANCHORED',...tk(t)});return;}
   t.stunned=true;ev('stun',{side:t.side,...tk(t)});
 }
 /* entering a hazard (by any means): enemy mine 20 · enemy fire 8 · VOID area */
 function onEnter(u){
   if(!u||!u.alive)return;
   const mi=S.mines.findIndex(m=>m.owner!==u.side&&m.x===u.x&&m.y===u.y);
-  if(mi>=0){const m=S.mines[mi];S.mines.splice(mi,1);ev('delay',{ms:120});ev('mineBoom',{x:m.x,y:m.y,owner:m.owner,side:u.side});dealDamage(u,MINE_DMG,{side:m.owner});if(!u.alive)return;}
+  if(mi>=0){const m=S.mines[mi];S.mines.splice(mi,1);ev('delay',{ms:120});ev('mineBoom',{x:m.x,y:m.y,owner:m.owner,side:u.side});dealDamage(u,MINE_DMG,{side:m.owner,effect:effectOf(m,'MINE')});if(!u.alive)return;}
   const bn=S.burns.find(b=>b.owner!==u.side&&b.x===u.x&&b.y===u.y);
-  if(bn){ev('delay',{ms:100});ev('burnHit',{x:u.x,y:u.y,side:u.side});dealDamage(u,8,{side:bn.owner});if(!u.alive)return;}
+  if(bn){ev('delay',{ms:100});ev('burnHit',{x:u.x,y:u.y,side:u.side});dealDamage(u,8,{side:bn.owner,effect:effectOf(bn,'INFERNO')});if(!u.alive)return;}
   for(const sp of S.spikes){
     if(sp.state==='zone'&&Math.abs(sp.x-u.x)<=1&&Math.abs(sp.y-u.y)<=1){
       ev('delay',{ms:160});ev('zoneHit',{x:u.x,y:u.y,side:u.side});
-      dealDamage(u,S.effects.tick,{side:sp.owner});
+      dealDamage(u,S.effects.tick,{side:sp.owner,effect:effectOf(sp,'VOID_SPIKE')});
       if(!u.alive)return;
     }
   }
 }
 function knock(t,k,dist,crash,srcSide){
   if(!t||!t.alive)return 0;
-  if(t.anchor){ev('status',{side:t.side,text:'ANCHORED',...tk(t)});return 0;}
+  if(blocksEffect(t,'強制移動')){ev('status',{side:t.side,text:'ANCHORED',...tk(t)});return 0;}
   const [dx,dy]=DIR8[k];let moved=0;
   for(let i=0;i<dist;i++){
     const nx=t.x+dx,ny=t.y+dy;
@@ -1705,11 +1722,11 @@ function doAttack(u,a){
   const bonus=u.frame==='GHOST'&&W.kind!=='spike'?momBonus(u.moveDist):0;
   const mult=weaponPower(u.frame,S.classic)*(u.overclock?OC_MULT:1)*(u.fort?FORT_DEALT:1),oc=v=>Math.round(v*mult);
   const dmg=oc(W.dmg+bonus);
-  const src={side:u.side,ranged:!!W.ranged,melee:!W.ranged&&!['spike','cluster','mortar','howitzer'].includes(W.kind),atk:true};
+  const src={side:u.side,effect:W,atk:true};
   ev('action',{side:u.side,name:W.name,color:W.color,bonus,oc:u.overclock});
 
   let wallHit=false;
-  const strikeWall=(x,y,power)=>{if(wallDamage(x,y,power))wallHit=true;};
+  const strikeWall=(x,y,power)=>{if(wallDamage(x,y,wallPower(W,power)))wallHit=true;};
   const miss=()=>{if(!wallHit)ev('miss',{side:u.side});};
   switch(W.kind){
     case 'pattern':patternAttack(u,a,W,src,bonus,oc);break;
@@ -1777,7 +1794,7 @@ function doAttack(u,a){
           if(target)break;
           target=t;hitStep=s;
           const remain=[];for(let r=s;r<=dist;r++)remain.push({x:sx+dx*r,y:sy+dy*r});
-          spot=t.anchor?null:asideSpot(t,k,remain);
+          spot=blocksEffect(t,'強制移動')?null:asideSpot(t,k,remain);
           if(!spot)break;           // nowhere to fling them: stop in front
         }
         stop=s;
@@ -1800,7 +1817,7 @@ function doAttack(u,a){
       const tx=u.x+a.rx,ty=u.y+a.ry;
       ev('fx',{type:'throw',x0:u.x,y0:u.y,x1:tx,y1:ty,color:W.color,shard:true});
       if(!isFloor(tx,ty)&&!(S.modern&&inB(tx,ty)&&S.map[ty][tx]===2)){ev('fail',{side:u.side,text:'THROW FAILED'});break;}
-      S.spikes.push({x:tx,y:ty,owner:u.side,placed:S.turn,state:'armed',expire:null,mult});
+      S.spikes.push({source:u.weapon,x:tx,y:ty,owner:u.side,placed:S.turn,state:'armed',expire:null,mult});
       ev('spikeSet',{x:tx,y:ty,side:u.side});
       break;
     }
@@ -1841,7 +1858,7 @@ function doAttack(u,a){
       let hit=false;
       for(const c of path){const t=hitAt(c.x,c.y,u.side);if(t){hit=true;dealDamage(t,dmg,src);}}
       for(const w of walls)strikeWall(w.x,w.y,dmg);
-      for(const c of path){S.burns=S.burns.filter(b=>!(b.x===c.x&&b.y===c.y));S.burns.push({x:c.x,y:c.y,owner:u.side,expire:S.turn+1});}
+      for(const c of path){S.burns=S.burns.filter(b=>!(b.x===c.x&&b.y===c.y));S.burns.push({source:u.weapon,x:c.x,y:c.y,owner:u.side,expire:S.turn+1});}
       if(path.length)ev('burnSet',{cells:path,side:u.side});
       if(!hit)miss();
       break;
@@ -1858,7 +1875,7 @@ function doAttack(u,a){
       const tx=u.x+a.rx,ty=u.y+a.ry;
       if(!inB(tx,ty)||S.map[ty][tx]===1){ev('fail',{side:u.side,text:'NO TARGET'});break;}
       ev('fx',{type:'mortarLaunch',x:u.x,y:u.y,tx,ty,color:W.color});
-      S.mortars.push({x:tx,y:ty,owner:u.side,dmg,ring:oc(S.effects.mortar)});
+      S.mortars.push({source:u.weapon,x:tx,y:ty,owner:u.side,dmg,ring:oc(S.effects.mortar)});
       ev('mortarMark',{x:tx,y:ty,side:u.side});
       break;
     }
@@ -1867,7 +1884,7 @@ function doAttack(u,a){
       if(!inB(tx,ty)||S.map[ty][tx]===1){ev('fail',{side:u.side,text:'NO TARGET'});break;}
       const cells=howCells(u.x,u.y,tx,ty);
       ev('fx',{type:'mortarLaunch',x:u.x,y:u.y,tx,ty,color:W.color});
-      S.shells.push({x:tx,y:ty,cells,owner:u.side,step:S.step,dmg});
+      S.shells.push({source:u.weapon,x:tx,y:ty,cells,owner:u.side,step:S.step,dmg});
       ev('shellMark',{x:tx,y:ty,cells,side:u.side});
       break;
     }
@@ -1883,10 +1900,10 @@ function endOfSteps(){
   for(const m of S.mortars){
     any=true;const cells=box9(m.x,m.y);
     ev('fx',{type:'mortar',x:m.x,y:m.y,cells,color:WEAPONS.ARC_MORTAR.color});ev('delay',{ms:360});
-    for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);const center=c.x===m.x&&c.y===m.y;if(t)dealDamage(t,center?m.dmg:m.ring,{side:m.owner,wpn:true});wallDamage(c.x,c.y,center?m.dmg:m.ring);}
+    for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);const center=c.x===m.x&&c.y===m.y;if(t)dealDamage(t,center?m.dmg:m.ring,{side:m.owner,wpn:true,effect:effectOf(m,'ARC_MORTAR')});wallDamage(c.x,c.y,center?m.dmg:m.ring);}
   }
   S.mortars=[];
-  for(const u of [...hostOrder(S.units),...hostOrder(S.decoys)].filter(q=>q?.alive)){const b=S.burns.find(b=>b.owner!==u.side&&b.x===u.x&&b.y===u.y);if(b){any=true;ev('burnHit',{x:u.x,y:u.y,side:u.side,...tk(u)});dealDamage(u,8,{side:b.owner});}}
+  for(const u of [...hostOrder(S.units),...hostOrder(S.decoys)].filter(q=>q?.alive)){const b=S.burns.find(b=>b.owner!==u.side&&b.x===u.x&&b.y===u.y);if(b){any=true;ev('burnHit',{x:u.x,y:u.y,side:u.side,...tk(u)});dealDamage(u,8,{side:b.owner,effect:effectOf(b,'INFERNO')});}}
   if(ultEndOfSteps())any=true;
   return any;
 }
@@ -1894,7 +1911,7 @@ function endOfSteps(){
 /* a HOWITZER shell lands one step after it was fired */
 function shellExplode(c){
   ev('fx',{type:'mortar',x:c.x,y:c.y,cells:c.cells,color:WEAPONS.HOWITZER.color,label:'HOWITZER'});ev('delay',{ms:360});
-  for(const cc of hostOrder(c.cells)){const t=hitAt(cc.x,cc.y,-1);if(t)dealDamage(t,c.dmg,{side:c.owner,wpn:true});wallDamage(cc.x,cc.y,c.dmg);}
+  for(const cc of hostOrder(c.cells)){const t=hitAt(cc.x,cc.y,-1);if(t)dealDamage(t,c.dmg,{side:c.owner,wpn:true,effect:effectOf(c,'HOWITZER')});wallDamage(cc.x,cc.y,c.dmg);}
 }
 
 function doSkill(u,a){
@@ -1909,7 +1926,7 @@ function doSkill(u,a){
   if(def.run){
     const caster=def.local?u:u.owner||u,target=def.cat==='妨害'&&!def.local?o:caster;
     ev('fx',{type:def.fx,x:target.x,y:target.y,side:target.side});
-    def.run(caster,o);return;
+    def.run(caster,o,def);return;
   }
   switch(a.key){
     case 'BLINK':{
@@ -1924,7 +1941,7 @@ function doSkill(u,a){
       break;}
     case 'SHIELD':u.shield=S.turn+1;ev('fx',{type:'shield',x:u.x,y:u.y,side:u.side});break;
     case 'REPAIR':ev('fx',{type:'repair',x:u.x,y:u.y,side:u.side});healUnit(u,S.effects.repair,'REPAIR');break;
-    case 'JAMMER':o.nextApMod-=3;(o.apNotes=o.apNotes||[]).push('JAMMER -3');ev('fx',{type:'jam',x:o.x,y:o.y,side:o.side});ev('status',{side:o.side,text:'BIT-3 NEXT'});break;
+    case 'JAMMER':nextBits(o,-3,a.key,false);ev('fx',{type:'jam',x:o.x,y:o.y,side:o.side});ev('status',{side:o.side,text:'BIT-3 NEXT'});break;
     case 'HOOK':{
       const k=dirIndex(a.rx,a.ry),[dx,dy]=DIR8[k];u.facing=k;
       let x=u.x+dx,y=u.y+dy,hitU=null;const path=[];
@@ -1932,12 +1949,12 @@ function doSkill(u,a){
       ev('fx',{type:'chain',x:u.x,y:u.y,k,path,hit:!!hitU,color:'#2dffa8'});
       if(hitU){
         const fx=u.x+dx,fy=u.y+dy;
-        if(hitU.anchor)ev('status',{side:hitU.side,text:'ANCHORED'});
+        if(blocksEffect(hitU,'強制移動'))ev('status',{side:hitU.side,text:'ANCHORED'});
         else if(hitU.x===fx&&hitU.y===fy)ev('status',{side:hitU.side,text:'ALREADY CLOSE'});
         else{const from={x:hitU.x,y:hitU.y};hitU.x=fx;hitU.y=fy;ev('knock',{side:hitU.side,from,to:{x:fx,y:fy},hook:true,...tk(hitU)});onEnter(hitU);}
       }else ev('miss',{side:u.side});
       break;}
-    case 'CHARGE':(u.owner||u).nextApMod+=4;((u.owner||u).apNotes=(u.owner||u).apNotes||[]).push('CHARGE +4');ev('fx',{type:'charge',x:u.x,y:u.y,side:u.side});break;
+    case 'CHARGE':nextBits(u,4,a.key,false);ev('fx',{type:'charge',x:u.x,y:u.y,side:u.side});break;
     case 'X_RAY':u.xray=true;ev('fx',{type:'xray',x:u.x,y:u.y,side:u.side});break;
     case 'WALL_GEN':{
       const tx=u.x+a.rx,ty=u.y+a.ry;
@@ -1945,7 +1962,7 @@ function doSkill(u,a){
       else ev('fail',{side:u.side,text:'NO SPACE'});
       break;}
     case 'SWAP':{
-      if(o.alive&&o.anchor){ev('status',{side:o.side,text:'ANCHORED'});ev('fail',{side:u.side,text:'SWAP FAILED'});}
+      if(o.alive&&blocksEffect(o,'強制移動')){ev('status',{side:o.side,text:'ANCHORED'});ev('fail',{side:u.side,text:'SWAP FAILED'});}
       else if(o.alive&&cheb(u,o)<=def.range){
         const A={x:u.x,y:u.y},B={x:o.x,y:o.y};
         u.x=B.x;u.y=B.y;o.x=A.x;o.y=A.y;u.fort=false;
@@ -1958,7 +1975,7 @@ function doSkill(u,a){
       const tx=u.x+a.rx,ty=u.y+a.ry;
       if(isFloor(tx,ty)&&!unitAt(tx,ty,-1)&&!S.mines.some(m=>m.x===tx&&m.y===ty)){
         const mine=S.mines.filter(m=>m.owner===u.side);if(mine.length>=2)S.mines.splice(S.mines.indexOf(mine[0]),1);
-        S.mines.push({x:tx,y:ty,owner:u.side});ev('minePlace',{x:tx,y:ty,side:u.side});}
+        S.mines.push({source:a.key,x:tx,y:ty,owner:u.side});ev('minePlace',{x:tx,y:ty,side:u.side});}
       else ev('fail',{side:u.side,text:'NO SPACE'});
       break;}
     case 'REFLECT':u.reflect=true;ev('fx',{type:'reflect',x:u.x,y:u.y,side:u.side});break;
@@ -1967,10 +1984,11 @@ function doSkill(u,a){
     case 'PARRY':u.parryUntil=S.step+1;ev('fx',{type:'anchor',x:u.x,y:u.y,side:u.side});ev('status',{side:u.side,text:'PARRY'});break;
     case 'FORTIFY':u.fort=true;ev('fx',{type:'shield',x:u.x,y:u.y,side:u.side});ev('status',{side:u.side,text:'FORTIFY'});break;
     case 'SMOKE':{const tx=u.x+a.rx,ty=u.y+a.ry;if(!inB(tx,ty)){ev('fail',{side:u.side,text:'NO TARGET'});break;}
-      S.smokes=S.smokes.filter(m=>m.owner!==u.side);S.smokes.push({x:tx,y:ty,owner:u.side,expire:S.turn+1});ev('smokeSet',{x:tx,y:ty,side:u.side});break;}
+      S.smokes=S.smokes.filter(m=>m.owner!==u.side);S.smokes.push({source:a.key,x:tx,y:ty,owner:u.side,expire:S.turn+1});ev('smokeSet',{x:tx,y:ty,side:u.side});break;}
     case 'OVERCLOCK':u.overclock=true;ev('fx',{type:'overclock',x:u.x,y:u.y,side:u.side});break;
-    case 'SILENCE':o.silencedTurn=S.turn+1;o.nextApMod-=SILENCE_AP;(o.apNotes=o.apNotes||[]).push('SILENCE -'+SILENCE_AP);
-      if(o.shield||o.reflect||o.anchor||o.overclock||o.xray||o.aegis||o.thorns||o.capacitor){o.aegis=o.thorns=o.capacitor=false;o.shield=false;o.reflect=false;o.anchor=false;o.overclock=false;o.xray=false;ev('status',{side:o.side,text:'BUFFS PURGED'});}ev('fx',{type:'silence',x:o.x,y:o.y});ev('status',{side:o.side,text:'SILENCED NEXT'});break;
+    case 'SILENCE':o.silencedTurn=S.turn+1;nextBits(o,-SILENCE_AP,a.key,false);
+      if(S.attributes)dispel(o,def);
+      else if(o.shield||o.reflect||o.anchor||o.overclock||o.xray||o.aegis||o.thorns||o.capacitor){o.aegis=o.thorns=o.capacitor=false;o.shield=false;o.reflect=false;o.anchor=false;o.overclock=false;o.xray=false;ev('status',{side:o.side,text:'BUFFS PURGED'});}ev('fx',{type:'silence',x:o.x,y:o.y});ev('status',{side:o.side,text:'SILENCED NEXT'});break;
   }
 }
 
@@ -1991,19 +2009,19 @@ function doUlt(u,a){
       while(inB(x,y)){path.push({x,y});const t=hitAt(x,y,u.side);if(t)hits.push(t);x+=dx;y+=dy;}
       ev('fx',{type:'giga',x:u.x,y:u.y,k,path,color:ULT_COLOR});
       for(const c of path)if(S.map[c.y][c.x]===2)wallDamage(c.x,c.y,GIGA_DMG);
-      for(const t of hits)dealDamage(t,GIGA_DMG,{side:u.side});
+      for(const t of hits)dealDamage(t,GIGA_DMG,{side:u.side,effect:ULTS[key]});
       if(!hits.length)ev('miss',{side:u.side});
       u.lockMv=S.turn;
       break;}
     case 'PHANTOM_MIRAGE':{
       // a twin steps out of the body on the same cell; from here on both act
-      S.decoys[u.side]=makeDecoy(u);
+      S.decoys[u.side]=makeDecoy(u,key);
       ev('mirage',{side:u.side,x:u.x,y:u.y});
       break;}
     case 'STATIC_HAUNT':o.haunt={owner:u.side,until:S.turn+1};ev('hauntSet',{side:o.side});break;
     case 'ORBITAL_STRIKE':{
       const tx=clamp(u.x+a.rx,0,N-1),ty=clamp(u.y+a.ry,0,N-1);
-      S.orbitals.push({x:tx,y:ty,owner:u.side,land:S.turn+1});ev('orbitalMark',{x:tx,y:ty,side:u.side});
+      S.orbitals.push({source:key,x:tx,y:ty,owner:u.side,land:S.turn+1});ev('orbitalMark',{x:tx,y:ty,side:u.side});
       break;}
   }
 }
@@ -2012,7 +2030,7 @@ function ultEndOfSteps(){
   for(const ob of S.orbitals.filter(q=>q.land===S.turn)){
     any=true;const cells=box25(ob.x,ob.y);
     ev('fx',{type:'orbital',x:ob.x,y:ob.y,cells,color:'#ff3355'});ev('delay',{ms:420});
-    for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);if(t)dealDamage(t,ORBITAL_DMG,{side:ob.owner});wallDamage(c.x,c.y,ORBITAL_DMG);}
+    for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);if(t)dealDamage(t,ORBITAL_DMG,{side:ob.owner,effect:effectOf(ob,'ORBITAL_STRIKE')});wallDamage(c.x,c.y,ORBITAL_DMG);}
   }
   S.orbitals=S.orbitals.filter(q=>q.land>S.turn);
   for(const u of hostOrder(S.units)){
@@ -2063,7 +2081,7 @@ function startTurn(){
       const cells=box9(sp.x,sp.y);
       const vd=Math.round((S.classic?V8_WEAPONS:WEAPONS).VOID_SPIKE.dmg*(sp.mult||1));
       ev('fx',{type:'void',x:sp.x,y:sp.y,cells,color:WEAPONS.VOID_SPIKE.color,amount:vd});
-      for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);if(t)dealDamage(t,vd,{side:sp.owner,wpn:true});wallDamage(c.x,c.y,vd);}
+      for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);if(t)dealDamage(t,vd,{side:sp.owner,wpn:true,effect:effectOf(sp,'VOID_SPIKE')});wallDamage(c.x,c.y,vd);}
     }
   }
   for(const d of S.decoys)if(d){d.sx=d.x;d.sy=d.y;}
@@ -2071,7 +2089,7 @@ function startTurn(){
     if(u.stasisTurn===S.turn)u.lockMv=S.turn;
     u.sx=u.x;u.sy=u.y;
     const adr=u.frame==='ASSAULT'&&u.alive&&u.hp<=u.maxHp*.4?ADR_BIT:0;
-    u.ap=clamp(u.baseAp+adr+u.nextApMod,0,AP_CAP);u.nextApMod=0;u.adrenaline=!!adr;
+    u.ap=clamp(u.baseAp+adr+u.nextApMod,0,AP_CAP);u.nextApMod=0;u.bitPenalty=0;u.adrenaline=!!adr;
     u.apWhy=(u.apNotes||[]).slice();u.apNotes=[];if(adr)u.apWhy.push('ADRENALINE +'+ADR_BIT);
     u.overheat=false;if(u.odNext){u.ap=Math.min(u.ap,OD_NEXT);u.odNext=false;u.overheat=true;u.apWhy.push('OVERHEAT 上限'+OD_NEXT);}
     addGauge(u,G_TURN);
@@ -2151,7 +2169,7 @@ function stateHash(){
     str+=[u.gauge,+u.ultUsed,+u.fort,+u.shield,+u.gutsUsed,u.silencedTurn,u.lockMv,u.stasisTurn,u.haunt?.until||0].join(',')+'|';
   }
   for(const area of [S.mines,S.spikes,S.burns,S.smokes,S.orbitals]){
-    str+=area.map(q=>[...P(q.x,q.y),q.owner^m,q.expire||q.land||0,q.state||'',q.mult||1].join(',')).sort().join(';')+'|';
+    str+=area.map(q=>[...P(q.x,q.y),q.owner^m,q.expire||q.land||0,q.state||'',q.mult||1,q.source||''].join(',')).sort().join(';')+'|';
   }
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const [a,b]=P(x,y);str+=S.map[b][a]===2?'w'+S.wallHp[a+','+b]+';':S.map[b][a];}
   let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);
@@ -2476,7 +2494,7 @@ function aiPlanCore(side,opt){
     for(let k=0;k<2&&dap>0&&dmv>0;k++){const o=DIR4.filter(([dx,dy])=>isFloor(dp.x+dx,dp.y+dy)&&!(dp.x+dx===op.x&&dp.y+dy===op.y));if(!o.length||R()<.35)break;const d=o[Math.floor(R()*o.length)];plan.push({type:'move',dx:d[0],dy:d[1],d:1});dp={x:dp.x+d[0],y:dp.y+d[1]};dap--;dmv--;}};
   for(const {key} of me.skills){
     const d=EXTRA_SKILLS[key];
-    if(d&&has(key)&&ap>=d.ap&&d.test(me,op)&&R()<.8)use(key);
+    if(d&&has(key)&&ap>=d.ap&&d.test(me,op,d)&&R()<.8)use(key);
   }
   if(has('REPAIR')&&me.hp<=me.maxHp*.55)use('REPAIR');
   if(has('SHIELD')&&!me.shield&&(d0<=3||WEAPONS[op.weapon].range>=d0)&&R()<.75)use('SHIELD');
@@ -2484,7 +2502,7 @@ function aiPlanCore(side,opt){
   if(has('SILENCE')&&R()<.4)use('SILENCE');
   const OW=WEAPONS[op.weapon];
   if(has('REFLECT')&&d0<=(OW.ranged||OW.range>=3?6:3)&&R()<.55)use('REFLECT');
-  if(has('ANCHOR')&&d0<=3&&(['pile','knuckle','shock','dash'].includes(OW.kind)||op.revealed.includes('HOOK')||op.revealed.includes('SWAP'))&&R()<.6)use('ANCHOR');
+  if(has('ANCHOR')&&d0<=3&&(matchesTrait(OW,SKILLS.ANCHOR.blocks)||op.revealed.some(k=>matchesTrait(SKILLS[k],SKILLS.ANCHOR.blocks)))&&R()<.6)use('ANCHOR');
   if(fortNow){if(aiFindAttack(me,op,pos,ap,false,0)&&R()<.75)mvl=0;else if(ap>=1){plan.push({type:'unfort'});ap-=1;fortNow=false;}else mvl=0;}
   else if(has('FORTIFY')&&W.kind!=='dash'&&aiFindAttack(me,op,pos,ap-1,false,0)&&R()<.55){if(use('FORTIFY')){mvl=0;fortNow=true;}}
   if(has('PARRY')&&d0<=(OW.range<=2?2:1)&&R()<.8)use('PARRY');
@@ -2766,6 +2784,10 @@ function handleEvent0(type,d){
       log(tagName(d.side)+(d.hook?' 引き寄せられた！':d.fling?' 弾き飛ばされた！':' 吹き飛ばされた！'),'p'+d.side);}break;
     case 'teleport':if(vu){addFx({kind:'blink',x:d.from.x,y:d.from.y,out:true,color:TEAM[d.side],dur:420});vu.x=vu.tx=d.to.x;vu.y=vu.ty=d.to.y;addFx({kind:'blink',x:d.to.x,y:d.to.y,out:false,color:TEAM[d.side],dur:420});
       if(d.kind==='rewind')addFx({kind:'rewind',a:d.from,b:d.to,dur:520});}break;
+    case 'resist':
+      footLabel(d.side,'RESIST −'+d.amount,'#65ffe0');
+      log(tagName(d.side)+' <span class="h">RESIST　'+d.tag+' −'+d.amount+'</span>','sys');
+      break;
     case 'damage':{
       V.hp[d.side]=d.hp;
       if(vu){vu.hitT=now();vu.flash=1;vu.glitch=1;vu.ox+=(Math.random()-.5)*.14;vu.oy+=(Math.random()-.5)*.08;vu.sq=.5;}
@@ -4118,6 +4140,12 @@ function refreshHUD(){
   $('h1call').textContent=detail?u1.name+(showName?'':' · CPU '+cpuLevel()):WEAPONS[u1.weapon].name+' · '+(showName?u1.name:'CPU '+cpuLevel());
   $('h0eq').innerHTML='<b>'+rb(WEAPONS[u0.weapon].name)+'</b> · '+u0.skills.map(s=>rb(SKILLS[s.key].name)).join(' / ');
   $('h1eq').innerHTML='<b>'+rb(WEAPONS[u1.weapon].name)+'</b> · '+u1.skills.map(s=>u1.revealed.includes(s.key)?rb(SKILLS[s.key].name):'???').join(' / ');
+  if(detail&&S.attributes){
+    const resists=equippedResists(u0.skills);
+    $('h0eq').innerHTML+='<span class="hudResist">耐性 '+resists.map(t=>'<span>'+resistLabel(t)+'</span>').join(' / ')+'</span>';
+    const w=WEAPONS[u1.weapon],match=resistanceFor(u0.skills,w);
+    $('h1eq').innerHTML+='<span class="hudResist">'+w.tags.map(t=>'<span>'+t+'</span>').join('・<wbr>')+(match?' <span>自機 −'+match.rate+'%</span>':'')+'</span>';
+  }
   for(let s=0;s<2;s++){$('h'+s+'tg').innerHTML=tagsFor(S.units[s],s===0).map(([n,c])=>'<span class="tg '+c+'">'+n+'</span>').join('');}
   const sim=['plan','wait'].includes(S.phase)?simAct():{ap:0};
   for(let s=0;s<2;s++){const u=S.units[s],row=$('h'+s+'ur');if(!row)continue;const used=u.ultUsed,rdy=!u.ultUsed&&u.gauge>=GAUGE_MAX;
@@ -4199,8 +4227,8 @@ function refreshButtons(){
   if(!S)return;
   const u=S.units[0];const planning=S.phase==='plan'&&!UI.busy&&!S.over&&u.alive;const sim=planning?simAct():{ap:0};const bud=planning?budget(u,sim):{ap:0,mv:0};const apLeft=bud.ap;
   const W=weaponFor(u),info=weaponInfo(W,u.frame,S.classic);
-  $('bAtk').title=info.desc;
-  $('bUlt').title=ULTS[u.ult].desc;
+  $('bAtk').title=info.desc+(S.attributes?'　'+traitLine(W):'');
+  $('bUlt').title=ULTS[u.ult].desc+(S.attributes?'　'+traitLine(ULTS[u.ult]):'');
   $('atkN').innerHTML=rb(W.name);$('atkS').innerHTML='<span class="n bit">'+W.ap+'BIT</span> <span class="n dmg">'+(planning?expectedDmg():info.hit)+'DMG</span>';
   const mvLeft=bud.mv;
   if(planning&&sim.fort){$('bMove').disabled=apLeft<1;$('bMoveS').innerHTML='解除 <span class="n bit">1BIT</span>';}
@@ -4209,7 +4237,7 @@ function refreshButtons(){
   for(let i=0;i<2;i++){
     const b=$('bSk'+i),sk=u.skills[i];
     if(!sk){b.style.display='none';continue;}b.style.display='';
-    const d=SKILLS[sk.key];b.title=d.desc;$('sk'+i+'N').innerHTML=rb(d.name);
+    const d=SKILLS[sk.key];b.title=d.desc+(S.attributes?'　'+traitLine(d):'');$('sk'+i+'N').innerHTML=rb(d.name);
     const st=skillState(i);
     $('sk'+i+'S').textContent=st.ok?((d.ap?d.ap+'BIT ':'')+(SKILL_CAT[sk.key]||['自分'])[0]):(st.why==='CD'?'CD中':st.why);
     b.disabled=!planning||!st.ok;
@@ -4237,14 +4265,16 @@ function showIntel(button){
   const actor=own?me:rival;
   const def=kind==='sk'?SKILLS[key]:kind==='ult'?ULTS[key]:weaponFor(actor);
   const info=kind==='atk'?weaponInfo(def,actor.frame,S.classic):def;
-  const id=kind+key+own+actor.frame+S.classic;
+  const protection=S.attributes&&!own&&resistanceFor(me.skills,def);
+  const id=[kind,key,own,actor.frame,S.classic,S.modern,S.attributes,protection?.tag].join('/');
   if($('intel').dataset.id===id)return;
   $('intel').dataset.id=id;
   drawMini($('intelGrid'),kind,key);
   $('intelLabel').textContent=own?'YOU':'RIVAL';
   $('intelLabel').style.color=TEAM[own?0:1];
   $('intelName').textContent=def.name+(kind==='atk'?'  /  '+info.hit+' DMG':'');
-  $('intelText').innerHTML=fmtNums(info.desc,kind);
+  $('intelText').innerHTML=fmtNums(info.desc,kind)+(S.attributes?traitBadges(def):'')+
+    (protection?'<span class="resistTag">自機の耐性 '+resistLabel(protection.tag)+'</span>':'');
 }
 function setHint(){
   const el=$('hint');if(!el||!S)return;
@@ -4620,7 +4650,7 @@ function renderPresets(){
       so a whole match fits in a short URL. ── */
 let REC=null,LAST_REPLAY=null;
 function cfgRow(c){return [c.frame,c.weapon,c.skills.slice(0,2),String(c.name||''),String(c.mech||''),String(c.ult||''),String(c.tone||'')];}
-function recStart(seed,c0,c1,mirror){REC={v:10,zone:S.zone,s:seed>>>0,m:mirror?1:0,c:[cfgRow(c0),cfgRow(c1)],t:[],d:Date.now(),on:NET.on?1:0};}
+function recStart(seed,c0,c1,mirror){REC={v:11,zone:S.zone,s:seed>>>0,m:mirror?1:0,c:[cfgRow(c0),cfgRow(c1)],t:[],d:Date.now(),on:NET.on?1:0};}
 function encAct(a){const c=a.type==='move'?[0,a.dx,a.dy]:a.type==='attack'?[1,a.rx,a.ry]:a.type==='ult'?[3,a.rx||0,a.ry||0]:a.type==='unfort'?[4]:[2,a.slot,a.rx||0,a.ry||0];if(a.d)c[0]+=10;return c;}
 function decAct(x,cfg){if(!Array.isArray(x)||!x.length||!x.every(v=>Number.isInteger(v)))return null;const t=x[0]%10,dk=x[0]>=10;if(x[0]<0||x[0]>14||x.length!==[3,3,4,3,1][t])return null;if(x.slice(1).some(v=>Math.abs(v)>=N))return null;
   let a=null;if(t===0)a={type:'move',dx:x[1],dy:x[2]};else if(t===1)a={type:'attack',rx:x[1],ry:x[2]};else if(t===3)a={type:'ult',key:cfg.ult||ULT_OF(cfg.frame)[0],rx:x[1]||0,ry:x[2]||0};else if(t===4)a={type:'unfort'};
@@ -4657,8 +4687,8 @@ async function shareReplay(r){
   try{await navigator.clipboard.writeText(url);toast('リプレイURLをコピー（'+url.length+'文字）');}catch(e){prompt('リプレイURL',url);}
 }
 function validReplay(r){
-  if(!r||![7,8,9,10].includes(r.v)||!Number.isInteger(r.s)||!Array.isArray(r.c)||r.c.length!==2||!Array.isArray(r.t)||!r.t.length)return false;
-  if(r.zone!=null&&(!Number.isInteger(r.zone)||r.zone<0||r.zone>SECTORS.length||(r.zone&&(r.v!==10||r.on||r.m))))return false;
+  if(!r||![7,8,9,10,11].includes(r.v)||!Number.isInteger(r.s)||!Array.isArray(r.c)||r.c.length!==2||!Array.isArray(r.t)||!r.t.length)return false;
+  if(r.zone!=null&&(!Number.isInteger(r.zone)||r.zone<0||r.zone>SECTORS.length||(r.zone&&(r.v<10||r.on||r.m))))return false;
   const configs=r.c.map(c=>Array.isArray(c)&&({frame:c[0],weapon:c[1],skills:c[2],ult:c[5]||undefined}));
   if(!configs.every(validCfg))return false;
   if(r.v<10&&configs.some(c=>EXTRA_WEAPONS[c.weapon]||c.skills.some(k=>EXTRA_SKILLS[k])))return false;
@@ -4738,7 +4768,7 @@ function wireEdition(){
    of one browser play for testing.
    ═════════════════════════════════════════════════════════════ */
 const PEERJS_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
-const NET_V=11,TURN_SEC=20,HACK_SEC=15,WAIT_GRACE=45;
+const NET_V=12,TURN_SEC=20,HACK_SEC=15,WAIT_GRACE=45;
 const NET={generation:0,syncs:{},on:false,role:null,link:null,peer:null,code:null,rname:'',rcfg:null,mine:null,theirs:{},deadline:0,tick:null,dropped:false,rematch:{me:false,them:false},name:''};
 function netStatus(t,cls){const el=$('oStat');if(!el)return;el.textContent=t;el.className='lstat'+(cls?' '+cls:'');}
 function loadScript(urls){return new Promise((res,rej)=>{let i=0;const next=()=>{if(i>=urls.length)return rej(new Error('load failed'));const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>res();sc.onerror=()=>{sc.remove();next();};document.head.appendChild(sc);};next();});}
@@ -5175,6 +5205,7 @@ function showTab(i){
   document.querySelector('[data-fold="legend"]').hidden=i===0;
 }
 function refreshLoadout(){
+  refreshCounterPicker();
   document.querySelectorAll('#slotPick button').forEach((b,i)=>{
     b.textContent=(i+1)+'  '+(CFG.skills[i]?SKILLS[CFG.skills[i]].name:'＋');
     b.classList.toggle('active',i===skillSlot);
@@ -5251,14 +5282,14 @@ function buildSetup(){
   const wEl=$('cWeapons');wEl.innerHTML='';
   for(const [k,w] of Object.entries(WEAPONS)){
     const b=document.createElement('button');b.className='card';b.dataset.k=k;
-    b.innerHTML='<span class="in"><canvas class="mg" width="140" height="140"></canvas><span class="cn">'+rb(w.name)+'<span class="ctag '+({近接:'wm',射撃:'wr',特殊:'wx'}[w.cat]||'self')+'">'+w.cat+'</span></span><span class="cm"></span><span class="cp"></span><span class="rt">'+w.rtag+'</span></span>';
+    b.innerHTML='<span class="in"><canvas class="mg" width="140" height="140"></canvas><span class="cn">'+rb(w.name)+'<span class="ctag '+({近接:'wm',射撃:'wr',特殊:'wx'}[w.cat]||'self')+'">'+w.cat+'</span></span><span class="cm"></span><span class="cp"></span><span class="rt">'+w.rtag+'</span>'+traitBadges(w)+'</span>';
     b.dataset.cat=w.cat;b.onclick=()=>{if(!Supply.inventory().has(k))return Supply.open('weapon');CFG.weapon=k;refreshSetup();};wEl.appendChild(b);drawMini(b.querySelector('canvas.mg'),'atk',k,w.color);
   }
   const sEl=$('cSkills');sEl.innerHTML='';
   for(const [k,s] of Object.entries(SKILLS)){
     const b=document.createElement('button');b.className='card';b.dataset.k=k;
     const cat=SKILL_CAT[k]||['自分','self'];
-    b.innerHTML='<span class="in"><span class="ord"></span>'+'<canvas class="mg" width="140" height="140"></canvas><span class="cn">'+rb(s.name)+'<span class="ctag '+cat[1]+'">'+cat[0]+'</span></span><span class="cm">'+fmtStat([['CD',s.cd,'turn']].concat(s.ap?[['BIT',s.ap,'bit']]:[],s.range?[['RNG',s.range,'cell']]:[]))+'</span><span class="cp">'+fmtNums(s.desc,'sk')+'</span></span>';
+    b.innerHTML='<span class="in"><span class="ord"></span>'+'<canvas class="mg" width="140" height="140"></canvas><span class="cn">'+rb(s.name)+'<span class="ctag '+cat[1]+'">'+cat[0]+'</span></span><span class="cm">'+fmtStat([['CD',s.cd,'turn']].concat(s.ap?[['BIT',s.ap,'bit']]:[],s.range?[['RNG',s.range,'cell']]:[]))+'</span><span class="cp">'+fmtNums(s.desc,'sk')+'</span>'+traitBadges(s)+'<span class="counterNote"></span></span>';
     b.onclick=()=>{
       if(!Supply.inventory().has(k))return Supply.open('skill');
       const i=CFG.skills.indexOf(k);
@@ -5274,6 +5305,7 @@ function buildSetup(){
     };
     sEl.appendChild(b);drawMini(b.querySelector('canvas.mg'),'sk',k,'#2dffa8');
   }
+  buildCounterPicker();
   drawFrameThumbs();
 }
 function drawFrameThumbs(){
@@ -5294,7 +5326,7 @@ function refreshSetup(){
   document.querySelectorAll('#cSkills .card').forEach(b=>{const i=CFG.skills.indexOf(b.dataset.k);b.classList.toggle('sel',i>=0);const o=b.querySelector('.ord');if(o)o.textContent=i>=0?String(i+1):'';});
   if(!ULTS[CFG.ult]||ULTS[CFG.ult].frame!==CFG.frame)CFG.ult=ULT_OF(CFG.frame)[0];
   {const uEl=$('cUlts');if(uEl){uEl.innerHTML='';for(const k of ULT_OF(CFG.frame)){const d=ULTS[k];const b=document.createElement('button');b.className='card'+(k===CFG.ult?' sel':'');b.dataset.k=k;
-    b.innerHTML='<span class="in"><canvas class="mg" width="140" height="140"></canvas><span class="cn" style="color:#ffd23a">★ '+rb(d.name)+'</span><span class="cm" style="color:'+(d.role==='DEFENSE'?'var(--g)':'var(--n-dmg)')+'">'+rb(d.role)+'</span><span class="cp">'+fmtNums(d.desc,'ult')+'</span></span>';
+    b.innerHTML='<span class="in"><canvas class="mg" width="140" height="140"></canvas><span class="cn" style="color:#ffd23a">★ '+rb(d.name)+'</span><span class="cm" style="color:'+(d.role==='DEFENSE'?'var(--g)':'var(--n-dmg)')+'">'+rb(d.role)+'</span><span class="cp">'+fmtNums(d.desc,'ult')+'</span>'+traitBadges(d)+'</span>';
     b.onclick=()=>{CFG.ult=k;refreshSetup();};uEl.appendChild(b);drawMini(b.querySelector('canvas.mg'),'ult',k,ULT_COLOR);}}}
   renderTones();
   refreshLoadout();

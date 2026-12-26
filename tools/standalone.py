@@ -16,7 +16,7 @@ def uri(asset):
 def bundle():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "arcade.css").read_text(encoding="utf-8")
-    for name in ('supply.js','systems.js','arcade.js'):
+    for name in ('supply.js','attributes.js','systems.js','arcade.js'):
         js = (ROOT / name).read_text(encoding="utf-8")
         html = html.replace(f'<script src="{name}"></script>', '<script>' + js + '</script>')
     css = re.sub(r"url\((assets/[^)]+)\)", lambda m: "url(" + uri(m[1]) + ")", css)

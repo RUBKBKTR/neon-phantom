@@ -48,11 +48,12 @@ function fieldPattern(w,x,y,tx,ty,xray,side){
   }
   return {main,sub,rays,path:[],push:[]};
 }
-function nextBits(u,amount,why){
+function nextBits(u,amount,why,announce=true){
   const owner=u.owner||u;
   owner.nextApMod+=amount;
+  if(amount<0)owner.bitPenalty=(owner.bitPenalty||0)-amount;
   (owner.apNotes??=[]).push(why+' '+(amount>0?'+':'')+amount);
-  ev('status',{side:u.side,text:'BIT'+(amount>0?'+':'')+amount+' NEXT'});
+  if(announce)ev('status',{side:u.side,text:'BIT'+(amount>0?'+':'')+amount+' NEXT'});
 }
 function patternAttack(u,a,w,src,bonus,scale){
   const tx=u.x+a.rx,ty=u.y+a.ry;
@@ -75,7 +76,7 @@ function patternAttack(u,a,w,src,bonus,scale){
     const extra=w.name==='RAIL'&&cheb(c,u)>=4?14:w.name==='TALON'&&t&&t.hp*2<=t.maxHp?7:0;
     const power=scale((geo.sub.includes(c)?17:w.dmg)+bonus+extra);
     if(t)hits.push({t,power});
-    wallDamage(c.x,c.y,w.name==='BREAKER'?WALL_HP:w.name==='LANCE'?power*2:power);
+    wallDamage(c.x,c.y,wallPower(w,power));
   }
   for(const {t,power} of hits){
     const dealt=dealDamage(t,power,src);
@@ -93,7 +94,9 @@ function moduleDef(cat,ap,cd,tag,desc,fx,test,run){
 const EXTRA_SKILLS={
   BATTERY:moduleDef('強化',2,5,'+24%','必殺ゲージを24%充電','charge',u=>!u.ultUsed&&u.gauge<80,u=>addGauge(u,24)),
   DRAIN:moduleDef('妨害',2,5,'-18%','相手の必殺ゲージを18%減らす','jam',(u,o)=>!o.ultUsed&&o.gauge>=28,(u,o)=>{o.gauge=Math.max(0,o.gauge-18);}),
-  PURGE:moduleDef('回復',1,4,'解除','次ターンの封印とBIT減少、HUNTを解除','repair',u=>u.haunt||u.nextApMod<0||u.silencedTurn>S.turn,u=>{
+  PURGE:moduleDef('回復',1,4,'解除','弱体を解除。次ターンの封印・移動制限・BIT減少とHUNTに対応','repair',
+    (u,o,d)=>u.bitPenalty||pendingDebuffs(u,d).length,(u,o,d)=>{
+    if(S.attributes){cleanse(u,d);return;}
     u.haunt=null;if(u.silencedTurn>S.turn)u.silencedTurn=0;
     if(u.nextApMod<0){u.nextApMod=0;u.apNotes=[];}
   }),
@@ -105,23 +108,38 @@ const EXTRA_SKILLS={
   CAPACITOR:moduleDef('強化',1,5,'蓄電','このターンに被弾すると次ターンのBIT+3。1回限り','charge',(u,o)=>cheb(u,o)<=3,u=>{u.capacitor=true;}),
   THORNS:moduleDef('防御',1,4,'反刺','このターン、直撃を受けるたび相手に9ダメージ','reflect',(u,o)=>cheb(u,o)<=3,u=>{u.thorns=true;}),
   STASIS:moduleDef('妨害',2,5,'封鎖','相手本体の次ターンの通常移動を封じる。移動スキルは使用可能','silence',(u,o)=>o.mv>=4,(u,o)=>{o.stasisTurn=S.turn+1;}),
-  SHORT:moduleDef('妨害',1,4,'解除','相手のSHIELDとFORTIFYとAEGISを解除','jam',(u,o)=>o.shield||o.fort||o.aegis,(u,o)=>{o.fort=false;o.shield=false;o.aegis=false;}),
+  SHORT:moduleDef('妨害',1,4,'解除','敵の防御スキルの持続効果をすべて解除。必殺技は対象外','jam',
+    (u,o,d)=>activeStatuses(o,d.clears).length,(u,o,d)=>{
+      if(S.attributes)dispel(o,d);
+      else{o.fort=false;o.shield=false;o.aegis=false;}
+    }),
   EMP:moduleDef('妨害',2,4,'EMP','周囲1マスの敵に14ダメージ。次ターンのBIT-1','jam',(u,o)=>cheb(u,o)<=1,u=>localPulse(u,1,14,'EMP')),
   REPULSE:moduleDef('防御',2,4,'押出','周囲1マスの敵に10ダメージ、2マス押し出す','anchor',(u,o)=>cheb(u,o)<=1,u=>localPulse(u,1,10,'REPULSE')),
-  SONAR:moduleDef('設置',1,3,'探知','周囲2マスの地雷をすべて除去し、敵の分身を消す','xray',(u,o)=>S.decoys[o.side]&&cheb(u,S.decoys[o.side])<=2||o.revealed.includes('MINE')&&cheb(u,o)<=3,u=>{
-    S.mines=S.mines.filter(m=>cheb(u,m)>2);
-    const d=S.decoys[1-u.side];if(d&&cheb(u,d)<=2)killDecoy(d,'SONAR');
-    ev('flux',{cells:box25(u.x,u.y),color:'#50ffff',style:'heal'});
-  }),
-  MELT:moduleDef('設置',1,3,'破壊','周囲2マスの生成壁を破壊。1枚につきHPを8回復','repair',u=>box25(u.x,u.y).some(c=>S.map[c.y][c.x]===2),u=>{
-    let hp=0;
-    for(const c of hostOrder(box25(u.x,u.y)))if(wallDamage(c.x,c.y,WALL_HP))hp+=8;
-    if(hp)healUnit(u.owner||u,hp,'MELT');
-  }),
-  VENT:moduleDef('回復',1,4,'冷却','周囲1マスの炎と煙を消し、HPを12回復','repair',u=>u.hp<=u.maxHp-12,u=>{
-    S.burns=S.burns.filter(b=>cheb(u,b)>1);S.smokes=S.smokes.filter(b=>cheb(u,b)>1);
-    healUnit(u.owner||u,12,'VENT');
-  })
+  SONAR:moduleDef('設置',1,3,'探知','周囲2マスの罠と敵の幻影を除去。自分の罠も対象','xray',
+    (u,o,d)=>S.decoys[o.side]&&cheb(u,o)<=2||S.spikes.some(c=>cheb(u,c)<=2)||
+      o.revealed.some(k=>matchesTrait(SKILLS[k],d.clears))&&cheb(u,o)<=3,(u,o,d)=>{
+      if(S.attributes)clearArea(u,d,2);
+      else{
+        S.mines=S.mines.filter(m=>cheb(u,m)>2);
+        const twin=S.decoys[1-u.side];if(twin&&cheb(u,twin)<=2)killDecoy(twin,'SONAR');
+      }
+      ev('flux',{cells:box25(u.x,u.y),color:'#50ffff',style:'heal'});
+    }),
+  MELT:moduleDef('設置',1,3,'破壊','周囲2マスの生成壁と敵の壁属性の防御を解除。1つにつきHP8回復','repair',
+    (u,o,d)=>box25(u.x,u.y).some(c=>S.map[c.y][c.x]===2)||cheb(u,o)<=2&&activeStatuses(o,d.clears).length,(u,o,d)=>{
+      let n=0;
+      if(d.clears.includes(WALL_TAG)){
+        for(const c of hostOrder(box25(u.x,u.y)))if(wallDamage(c.x,c.y,WALL_HP))n++;
+      }
+      if(S.attributes&&cheb(u,o)<=2)n+=dispel(o,d);
+      if(n)healUnit(u.owner||u,8*n,'MELT');
+    }),
+  VENT:moduleDef('回復',1,4,'冷却','周囲1マスの炎と煙を消し、HPを12回復','repair',
+    u=>u.hp<=u.maxHp-12||inSmoke(u)||S.burns.some(c=>cheb(u,c)<=1),(u,o,d)=>{
+      if(S.attributes)clearArea(u,d,1);
+      else{S.burns=S.burns.filter(b=>cheb(u,b)>1);S.smokes=S.smokes.filter(b=>cheb(u,b)>1);}
+      healUnit(u.owner||u,12,'VENT');
+    })
 };
 for(const [key,d] of Object.entries(EXTRA_SKILLS)){
   d.name=key;
@@ -131,7 +149,7 @@ function localPulse(u,r,amt,key){
   const cells=ring8(u.x,u.y);
   ev('flux',{cells,style:'blast',color:'#36eaff'});
   for(const t of actors().filter(t=>t.side!==u.side&&cheb(t,u)<=r)){
-    const src={side:u.side,atk:true};
+    const src={side:u.side,atk:true,effect:SKILLS[key]};
     dealDamage(t,amt,src);
     if(!t.alive||src.evaded)continue;
     if(key==='EMP')nextBits(t,-1,key);

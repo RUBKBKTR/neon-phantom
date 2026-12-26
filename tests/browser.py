@@ -348,6 +348,48 @@ def campaign_fields(page):
     print('All six mission layouts, live hazard effects, tracking damage and warnings passed')
 
 
+def attributes(page):
+    page.evaluate("store('armory',{tickets:7,items:['SONAR','AEGIS','MELT']});Supply.sync()")
+    page.locator('[data-tab="2"]').click()
+    skills=page.locator('#cSkills')
+    assert skills.locator('.resistTag').count()==34
+    page.select_option('#counterTarget','RESONANCE')
+    sonar=skills.locator('[data-k="SONAR"]')
+    assert sonar.is_visible() and skills.locator('[data-k="MELT"]').is_hidden()
+    assert '波動 −20%' in sonar.locator('.counterNote').text_content()
+    page.locator('[data-slot="0"]').click()
+    sonar.click()
+    page.locator('[data-slot="1"]').click()
+    skills.locator('[data-k="SHIELD"]').click()
+    assert '軽減 20%（基準 15 → 12）' in page.locator('#counterInfo').text_content()
+    assert '遠隔 −10%' in page.locator('#equippedResists').text_content()
+    page.select_option('#counterTarget','FORTIFY')
+    assert '壁解除' in skills.locator('[data-k="MELT"] .counterNote').text_content()
+    page.locator('#clearCounter').click()
+    assert skills.locator('.card:visible').count()==34
+    page.evaluate("""RIVAL={...CFG,weapon:'QUAKE',name:'TEST'}; startBattle(); SPEED=15;
+        S.map.forEach(r=>r.fill(0)); Object.assign(S.units[1],{x:3,y:6});
+        syncVisualPositions(); refreshAll(); aiPlan=()=>[{type:'attack',rx:-3,ry:0}];""")
+    page.locator('#h0hp').click()
+    rival=page.locator('#h1eq').text_content()
+    assert '自機 −20%' in rival and 'SONAR' not in rival, rival
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.stats[0].taken===24")
+    assert 'RESIST　波動 −6' in page.locator('#log').text_content()
+    for w,h in [(320,568),(568,320),(390,844)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.evaluate("layout()")
+        assert page.evaluate("""[...document.querySelectorAll('#hud .hudResist')].every(el=>{
+            const rect=el.getBoundingClientRect();
+            return rect.height>0 && rect.bottom<=$('hud').getBoundingClientRect().bottom &&
+                rect.bottom<=$('logPanel').getBoundingClientRect().top;
+        })"""),(w,h)
+        assert page.locator('#bExec').bounding_box()['y']<h
+    page.close()
+    print('Attribute counters, loadout, hidden skills, HUD and resistance log passed')
+
+
 def cpu(page):
     page.evaluate("store('armory',{tickets:5,items:['BOLT_RIFLE','FORTIFY','OVERCLOCK','TWIN_TRIG']});Supply.sync()")
     page.locator('#bClock').click()
@@ -419,9 +461,13 @@ def cpu(page):
     page.keyboard.press('Enter')
     page.locator('#result').wait_for(timeout=5000)
     assert page.locator('#rT').inner_text() == 'VICTORY'
-    assert page.evaluate("LAST_REPLAY.v===10 && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
+    assert page.evaluate("LAST_REPLAY.v===11 && validReplay({...LAST_REPLAY,v:10}) && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
     page.locator('#bWatch').click()
     assert page.evaluate("UI.replay && store('career').win===1")
+    page.locator('#rbExit').click()
+    page.evaluate("startReplay({...LAST_REPLAY,v:8})")
+    assert page.evaluate("UI.replay && S.classic && !S.attributes")
+    assert '耐性' not in page.locator('#bSk0').get_attribute('title')
     page.locator('#rbExit').click()
     page.locator('#bStart').click()
     page.wait_for_timeout(1000)
@@ -514,6 +560,7 @@ if __name__ == '__main__':
             if hangar: page.locator('#freeBtn').click()
             return page
 
+        attributes(load(browser.new_context()))
         predict_move(load(browser.new_context()))
         predict_move(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
         supply(load(browser.new_context(),False))

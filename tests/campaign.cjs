@@ -7,6 +7,7 @@ const src = read('index.html').split('<script>')[1].split('</script>')[0];
 const menu = read('arcade.js');
 const part = (a,b) => src.slice(src.indexOf(a), src.indexOf(b,src.indexOf(a)));
 const simulate = new Function('assert','samples', [
+  fs.readFileSync(require('node:path').join(__dirname,'../attributes.js'),'utf8'),
   fs.readFileSync(require('node:path').join(__dirname,'../systems.js'),'utf8'),
   part("'use strict'", 'const V={'),
   part('const TONES=', 'function rgb2hsl'),

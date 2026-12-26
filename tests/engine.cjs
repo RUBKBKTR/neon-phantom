@@ -5,6 +5,7 @@ const html = fs.readFileSync(require('node:path').join(__dirname, '../index.html
 const script = html.split('<script>')[1].split('</script>')[0];
 const part = (a, b) => script.slice(script.indexOf(a),script.indexOf(b,script.indexOf(a)));
 const rules = new Function('assert', [
+  fs.readFileSync(require('node:path').join(__dirname,'../attributes.js'),'utf8'),
   fs.readFileSync(require('node:path').join(__dirname,'../systems.js'),'utf8'),
   part("'use strict'", 'const V={'),
   part('const TONES=', 'function rgb2hsl'),
@@ -12,7 +13,7 @@ const rules = new Function('assert', [
   part('function moveCells(', 'function enterMode('),
   part('function randomCfg(', 'function cpuLevel()'),
   part('function encAct(', 'function recTurn('),
-  edgeCases.toString(), balanceCases.toString(), expansionCases.toString(), testRules.toString(), 'edgeCases();balanceCases();expansionCases();testRules()'
+  edgeCases.toString(), balanceCases.toString(), expansionCases.toString(), attributeCases.toString(), testRules.toString(), 'edgeCases();balanceCases();expansionCases();attributeCases();testRules()'
 ].join('\n'));
 rules(assert);
 
@@ -298,4 +299,127 @@ function expansionCases(){
     if(zone===6)assert.equal(dealDamage(enemy,10,{side:0,atk:true}),18);
   }
   console.log('All 30 weapons target and damage WALL GEN. New skills and six campaign fields passed');
+}
+
+function attributeCases(){
+  const pilot={frame:'ASSAULT',weapon:'QUAKE',skills:['SHIELD','SONAR'],ult:'OVERDRIVE'};
+  function duel(a={},b={},opt={}){
+    newMatch(1,{...pilot,...a},{...pilot,...b},opt);
+    S.map.forEach(row=>row.fill(0));
+    Object.assign(S.units[1],{x:3,y:6});
+    return S.units;
+  }
+  const use=(u,slot=0)=>doSkill(u,{key:u.skills[slot].key,slot});
+  for(const defs of [WEAPONS,SKILLS,ULTS])for(const [key,d] of Object.entries(defs)){
+    assert.ok(d.tags.length && d.tags.every(Boolean),key);
+    if(defs===SKILLS)assert.ok(RESIST_RATE[d.resist],key);
+    if(defs===WEAPONS)assert.ok(Object.values(SKILLS).some(sk=>counterFor(sk,d)),key);
+  }
+  assert.throws(()=>applyTraits({UNCLASSIFIED:{}},{}),/UNCLASSIFIED/);
+  assert.equal(counterFor(SKILLS.ANCHOR,WEAPONS.SHOCK_ROD),'スタン無効');
+  assert.equal(counterFor(SKILLS.MELT,ULTS.IRON_WALL),'');
+  assert.equal(counterFor(SKILLS.MELT,SKILLS.FORTIFY),'壁解除');
+  assert.equal(counterFor(SKILLS.PURGE,ULTS.STATIC_HAUNT),'弱体解除');
+  for(const [skills,expected,version] of [
+    [['SHIELD','SONAR'],24,11], [['SONAR','SHIELD'],24,11],
+    [['AEGIS','SONAR'],24,11], [['SHIELD','SHORT'],27,11],
+    [['MELT','VENT'],30,11], [['SHIELD','SONAR'],30,10]
+  ]){
+    const [a,b]=duel({},{skills},{replayVersion:version});
+    b.skills[0].cd=3;b.silencedTurn=S.turn;
+    doAttack(a,{rx:3,ry:0});
+    assert.equal(b.maxHp-b.hp,expected,'QUAKE vs '+skills+' v'+version);
+  }
+  // A new weapon and trap should work without adding them to any counter list.
+  {
+    const [a,b]=duel({skills:['SONAR','VENT']});
+    WEAPONS.FUTURE={...traits('遠隔 波動 罠',null,{removable:true}),dmg:30};
+    try{
+      const src={side:a.side,effect:WEAPONS.FUTURE};
+      assert.equal(counterFor(SKILLS.SONAR,src.effect),'波動 −20% / 罠解除');
+      assert.equal(resistDamage(b,30,src),24);
+      assert.equal(resistDamage(b,1,src),1);
+      assert.equal(resistDamage(a,30,src),30);
+      assert.equal(resistDamage(b,30,{side:0}),30);
+      b.aegis=true;
+      assert.equal(dealDamage(b,30,src),17,'resistance before AEGIS');
+      S.spikes.push({x:1,y:6,source:'FUTURE'});
+      S.mines.push({x:2,y:6,source:'MINE'},{x:3,y:6,source:'MINE'});
+      S.burns.push({x:1,y:6,source:'INFERNO'});
+      S.smokes.push({x:1,y:5,source:'SMOKE'},{x:2,y:6,source:'SMOKE'});
+      S.decoys[1]=Object.assign(makeDecoy(b),{x:2});
+      use(a);
+      assert.equal(S.spikes.length,0);
+      assert.equal(S.mines.length,1);
+      assert.equal(S.decoys[1],null);
+      assert.equal(S.burns.length,1);
+      use(a,1);
+      assert.equal(S.burns.length,0);
+      assert.equal(S.smokes.length,1);
+    }finally{delete WEAPONS.FUTURE;}
+  }
+  {
+    const [a,b]=duel({weapon:'HOWITZER'},{skills:['MELT','REWIND']});
+    doAttack(a,{rx:3,ry:0});
+    const shell=structuredClone(S.shells[0]);
+    assert.equal(shell.source,'HOWITZER');
+    shellExplode(shell);
+    assert.equal(b.maxHp-b.hp,22);
+  }
+  for(const [frame,ult] of [['HEAVY','GIGA_CANNON'],['ENGINEER','ORBITAL_STRIKE']]){
+    const [a,b]=duel({frame,ult},{skills:['BLINK','MELT']});
+    doUlt(a,{key:ult,rx:3,ry:0});
+    if(ult==='ORBITAL_STRIKE'){
+      assert.equal(b.hp,b.maxHp);
+      S.turn++;ultEndOfSteps();
+    }
+    assert.equal(b.maxHp-b.hp,48,ult);
+  }
+  {
+    const [a,b]=duel({skills:['EMP','REPULSE']},{skills:['SONAR','MINE']});
+    b.x=1; use(a);
+    assert.equal(b.maxHp-b.hp,11);
+    assert.equal(b.nextApMod,-1);
+    S.mines.push({x:b.x,y:b.y,owner:0,source:'MINE'});
+    onEnter(b);
+    assert.equal(b.maxHp-b.hp,11+16);
+    b.anchor=true; use(a,1);
+    assert.equal(b.x,1);
+    stunUnit(b);assert.equal(b.stunned,false);
+  }
+  {
+    const [a,b]=duel({skills:['SHORT','SILENCE']});
+    Object.assign(b,{shield:2,fort:true,reflect:true,aegis:true,parryUntil:1,overclock:true,iron:true});
+    use(a);
+    assert.ok(!b.shield&&!b.fort&&!b.reflect&&!b.aegis&&b.parryUntil===-1);
+    assert.ok(b.overclock&&b.iron);
+    use(a,1);
+    assert.ok(!b.overclock&&b.iron);
+  }
+  {
+    const [a,b]=duel({skills:['MELT','SHORT']});
+    a.hp=80;b.x=2;b.aegis=true;b.thorns=true;
+    S.map[6][1]=2;S.wallHp['1,6']=WALL_HP;S.map[5][1]=1;
+    use(a);
+    assert.ok(isFloor(1,6)&&!b.aegis&&b.thorns);
+    assert.equal(S.map[5][1],1);
+    assert.equal(a.hp,96);
+  }
+  {
+    const [a,b]=duel({skills:['CHARGE','PURGE']},{skills:['JAMMER','STASIS']});
+    use(a);use(b);use(b,1);
+    a.haunt={owner:1}; a.silencedTurn=2;
+    assert.equal(a.nextApMod,1);
+    use(a,1);
+    assert.equal(a.nextApMod,4);
+    assert.deepEqual(a.apNotes,['CHARGE +4']);
+    assert.ok(!a.haunt&&!a.stasisTurn&&!a.silencedTurn);
+  }
+  {
+    const [a,b]=duel({skills:['SONAR','SHORT']},{},{replayVersion:10});
+    b.reflect=true;b.shield=2;S.spikes.push({x:1,y:6,source:'VOID_SPIKE'});
+    use(a);use(a,1);
+    assert.ok(b.reflect&&!b.shield&&S.spikes.length===1,'v10 counter rules');
+  }
+  console.log('Attributes, new equipment, passive resistance, hazards, counters and v10 compatibility passed');
 }

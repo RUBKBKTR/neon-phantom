@@ -517,3 +517,50 @@
 @keyframes ripple{0%{transform:scale(.4)}80%{opacity:1}100%{transform:scale(1.55);opacity:0;box-shadow:0 0 24px 10px currentColor}}
 #resultSupply{border:1px solid #937138;background:#39260f;padding:6px 9px;min-height:34px;clip-path:var(--notch)}
 #resultSupply:hover,#resultSupply:focus-visible{color:#081126;background:var(--y)}
+
+/* Shared equipment attributes and passive resistances */
+.affinities{display:flex;clear:both;align-items:center;flex-wrap:wrap;gap:4px;margin-top:8px;font-family:var(--jp)}
+.affTag,.resistTag{font:600 11px/1.4 var(--jp);letter-spacing:.01em;padding:2px 6px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.affTag{color:#c3d3f9;background:#243655;border-left:2px solid #899fd1}
+.resistTag{color:#74ffd6;background:#0c3a39}
+.resistTag:before,.resistReadout b:before{content:"";display:inline-block;background:currentColor;width:10px;height:12px;clip-path:polygon(50% 0,100% 14%,95% 65%,77% 85%,50% 100%,23% 85%,5% 65%,0 14%)}
+#intel .affinities{display:inline-flex;vertical-align:middle;margin:4px 4px 0 0}
+#intel .resistTag{vertical-align:middle;margin-top:4px}
+#intel .affinities .resistTag{margin-top:0}
+#intel p{line-height:1.35}
+#supplyList .affinities{margin:0 0 10px}
+.resistPanel{background:linear-gradient(105deg,#102d3b,#101a34 88%);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,43%);gap:4px 12px;align-items:center;border:1px solid #2b546c;border-left:3px solid #53ffd1;margin-bottom:12px;font:500 13px/1.5 var(--jp)}
+.resistReadout{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.resistReadout b{display:flex;align-items:center;color:#72ffdb;gap:5px;font-weight:700}
+.resistReadout strong{color:#ecf9ff}
+.counterSelect{grid-row:1/3;grid-column:2;display:flex;align-items:center;gap:6px}
+.counterSelect select,.counterSelect button{height:38px;color:#defaff;background:#0b152b;border:1px solid #55749b;font:600 12px var(--jp);padding:0 8px;cursor:pointer}
+.counterSelect select{flex:1;min-width:0;text-overflow:ellipsis}
+.counterSelect button{color:#73ffdb;border-color:#3a8b85}
+#counterInfo{color:#aec6d9;font-size:12px}
+.counterNote:not(:empty){display:block;color:#ffdb6a;font:600 12px/1.4 var(--jp);margin-top:6px}
+#hud.detail .hudResist{display:block;color:#7fffd5;font:600 11px/1.45 var(--jp);margin-top:4px}
+#hud.detail .hudResist span{white-space:nowrap}
+@media(max-height:660px) and (max-width:539px),(max-height:580px) and (min-width:540px){
+ #stage.split #logPanel.folded{max-height:100%}
+ #stage #hud.detail .hp>.in{display:flex;flex-direction:column;max-height:114px;overflow:auto;scrollbar-width:thin}
+ #hud.detail .hp>.in>div{flex-shrink:0}
+ #hud.detail .hrow{order:-2;flex-wrap:nowrap}
+ #hud.detail .fname{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #hud.detail .eq{order:-1;line-height:1.1}
+ #hud.detail .eq rt{display:none}
+ #hud.detail .aprow{margin-top:10px}
+ #hud.detail .hudResist{line-height:1.25}
+}
+@media(max-width:1150px){
+ .resistPanel{grid-template-columns:minmax(0,1fr);gap:7px;padding:9px 11px}
+ .counterSelect{grid-column:1;grid-row:auto}
+}
+@media(max-width:550px){
+ .resistPanel{font-size:12px;margin-bottom:8px}
+ .affinities{gap:3px;margin-top:6px}
+ .affTag,.resistTag{font-size:10px;padding:2px 4px}
+ #counterInfo{font-size:11px}
+ .counterSelect select{height:36px;font-size:12px}
+ .counterSelect button{height:36px}
+}

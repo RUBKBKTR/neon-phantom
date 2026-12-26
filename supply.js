@@ -39,7 +39,7 @@ const Supply=(()=>{
       for(const card of $(id).children){
         const locked=!owned.has(card.dataset.k);
         card.classList.toggle('unowned',locked);
-        if(locked)card.setAttribute('aria-label',def(card.dataset.k).name+'　未入手　ガチャを開く');
+        if(locked)card.setAttribute('aria-label',def(card.dataset.k).name+'　'+traitLine(def(card.dataset.k))+'　未入手　ガチャを開く');
         else card.removeAttribute('aria-label');
         card.title=locked?'装備ガチャで入手できます':'';
       }
@@ -101,7 +101,7 @@ const Supply=(()=>{
     const meta=weapon?w.cat+' ・ '+w.ap+' BIT ・ '+weaponInfo(w,CFG.frame).hit+' DMG':SKILL_CAT[k][0]+' ・ '+w.ap+' BIT ・ CD '+w.cd;
     const button=(slot,text,equipped)=>'<button data-wear="'+k+'" data-index="'+slot+'" '+(equipped?'disabled':'')+'>'+(equipped?'装備中':text)+'</button>';
     return '<article class="received" style="--delay:'+i*65+'ms;--beam:'+(w.color||'#6dffce')+'">'+
-      '<canvas width="140" height="140" data-item="'+k+'"></canvas><div><small>NEW　/　'+meta+'</small><h3>'+w.name+'</h3><p>'+info(k)+'</p></div>'+
+      '<canvas width="140" height="140" data-item="'+k+'"></canvas><div><small>NEW　/　'+meta+'</small><h3>'+w.name+'</h3><p>'+info(k)+'</p>'+traitBadges(w)+'</div>'+
       '<div class="install">'+(weapon?button(0,'装備する',CFG.weapon===k):button(0,'枠1に装備',CFG.skills[0]===k)+button(1,'枠2に装備',CFG.skills[1]===k))+'</div></article>';
   }
   function render(){
@@ -134,7 +134,7 @@ const Supply=(()=>{
       $('supplyList').hidden=!poolOpen;
       $('showPool').textContent=poolOpen?'排出一覧を閉じる　−':'排出一覧を見る　＋';
       $('showPool').setAttribute('aria-expanded',poolOpen);
-      $('supplyList').innerHTML=pool.map(k=>'<details><summary>'+def(k).name+'</summary><p>'+info(k)+'</p></details>').join('');
+      $('supplyList').innerHTML=pool.map(k=>'<details><summary>'+def(k).name+'</summary><p>'+info(k)+'</p>'+traitBadges(def(k))+'</details>').join('');
       $('supplyList').scrollTop=0;
     }
     panel.scrollTop=0;
