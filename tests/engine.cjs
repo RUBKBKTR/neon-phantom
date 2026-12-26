@@ -168,7 +168,7 @@ function balanceCases(){
   dealDamage(heavy,35,{side:1,atk:true});
   assert.equal(heavy.hp,170);
   assert.equal(runner.hp,145-18);
-  assert.equal(weaponInfo(weaponFor(heavy),heavy.frame).hit,26);
+  assert.equal(weaponInfo(weaponFor(heavy),heavy.frame,S.version).hit,26);
   runner.moveDist=1;
   assert.equal(dealDamage(runner,20,shot()),20);
   runner.moveDist=2;
@@ -273,9 +273,10 @@ function expansionCases(){
   Object.assign(S.units[1],{x:1,y:6});
   for(const _ of runTurn([[{type:'attack',rx:1,ry:0}],[{type:'skill',slot:0,key:'AEGIS'},{type:'skill',slot:1,key:'STASIS'}]])){}
   assert.equal(S.stats[1].taken,WEAPONS.NEON_BLADE.dmg-7);
-  assert.deepEqual(sanitizePlan(0,[{type:'move',dx:0,dy:-1}]),[]);
+  const moves=Array(2).fill({type:'move',dx:0,dy:-1});
+  assert.equal(sanitizePlan(0,moves).length,1);
   turn([]);
-  assert.equal(sanitizePlan(0,[{type:'move',dx:0,dy:-1}]).length,1);
+  assert.equal(sanitizePlan(0,moves).length,2);
   newMatch(1,{...pilot,skills:['WALL_GEN','MELT']},pilot);
   S.map.forEach(r=>r.fill(0));S.units[0].hp=80;wall(1);
   turn([{type:'skill',slot:1,key:'MELT'}]);
@@ -312,7 +313,7 @@ function attributeCases(){
   const use=(u,slot=0)=>doSkill(u,{key:u.skills[slot].key,slot});
   for(const defs of [WEAPONS,SKILLS,ULTS])for(const [key,d] of Object.entries(defs)){
     assert.ok(d.tags.length && d.tags.every(Boolean),key);
-    if(defs===SKILLS)assert.ok(RESIST_RATE[d.resist],key);
+    if(defs===SKILLS)assert.ok(!('resist' in d),key);
     if(defs===WEAPONS)assert.ok(Object.values(SKILLS).some(sk=>counterFor(sk,d)),key);
   }
   assert.throws(()=>applyTraits({UNCLASSIFIED:{}},{}),/UNCLASSIFIED/);
@@ -321,6 +322,7 @@ function attributeCases(){
   assert.equal(counterFor(SKILLS.MELT,SKILLS.FORTIFY),'壁解除');
   assert.equal(counterFor(SKILLS.PURGE,ULTS.STATIC_HAUNT),'弱体解除');
   for(const [skills,expected,version] of [
+    [['SHIELD','SONAR'],31,12], [['AEGIS','SONAR'],31,12],
     [['SHIELD','SONAR'],24,11], [['SONAR','SHIELD'],24,11],
     [['AEGIS','SONAR'],24,11], [['SHIELD','SHORT'],27,11],
     [['MELT','VENT'],30,11], [['SHIELD','SONAR'],30,10]
@@ -332,17 +334,18 @@ function attributeCases(){
   }
   // A new weapon and trap should work without adding them to any counter list.
   {
-    const [a,b]=duel({skills:['SONAR','VENT']});
-    WEAPONS.FUTURE={...traits('遠隔 波動 罠',null,{removable:true}),dmg:30};
+    const [a,b]=duel({skills:['SONAR','VENT']},{skills:['AEGIS','SONAR']});
+    WEAPONS.FUTURE={...traits('遠隔 波動 罠',{removable:true}),dmg:30};
     try{
       const src={side:a.side,effect:WEAPONS.FUTURE};
-      assert.equal(counterFor(SKILLS.SONAR,src.effect),'波動 −20% / 罠解除');
-      assert.equal(resistDamage(b,30,src),24);
-      assert.equal(resistDamage(b,1,src),1);
-      assert.equal(resistDamage(a,30,src),30);
-      assert.equal(resistDamage(b,30,{side:0}),30);
-      b.aegis=true;
-      assert.equal(dealDamage(b,30,src),17,'resistance before AEGIS');
+      assert.equal(counterFor(SKILLS.SONAR,src.effect),'罠解除');
+      assert.equal(counterFor(SKILLS.AEGIS,src.effect),'このターン毎回 −10');
+      assert.equal(dealDamage(b,30,src),30,'equipping alone has no effect');
+      use(b);
+      assert.equal(dealDamage(b,30,src),20,'AEGIS vs wave');
+      assert.equal(dealDamage(b,30,{side:0,effect:WEAPONS.NEON_BLADE}),23);
+      endTurn();startTurn();
+      assert.equal(dealDamage(b,30,src),30,'AEGIS expires');
       S.spikes.push({x:1,y:6,source:'FUTURE'});
       S.mines.push({x:2,y:6,source:'MINE'},{x:3,y:6,source:'MINE'});
       S.burns.push({x:1,y:6,source:'INFERNO'});
@@ -364,7 +367,10 @@ function attributeCases(){
     const shell=structuredClone(S.shells[0]);
     assert.equal(shell.source,'HOWITZER');
     shellExplode(shell);
-    assert.equal(b.maxHp-b.hp,22);
+    assert.equal(b.maxHp-b.hp,30);
+    b.y=5;
+    shellExplode(shell);
+    assert.equal(b.maxHp-b.hp,30+27,'HOWITZER outer cell');
   }
   for(const [frame,ult] of [['HEAVY','GIGA_CANNON'],['ENGINEER','ORBITAL_STRIKE']]){
     const [a,b]=duel({frame,ult},{skills:['BLINK','MELT']});
@@ -373,16 +379,16 @@ function attributeCases(){
       assert.equal(b.hp,b.maxHp);
       S.turn++;ultEndOfSteps();
     }
-    assert.equal(b.maxHp-b.hp,48,ult);
+    assert.equal(b.maxHp-b.hp,60,ult);
   }
   {
     const [a,b]=duel({skills:['EMP','REPULSE']},{skills:['SONAR','MINE']});
     b.x=1; use(a);
-    assert.equal(b.maxHp-b.hp,11);
+    assert.equal(b.maxHp-b.hp,14);
     assert.equal(b.nextApMod,-1);
     S.mines.push({x:b.x,y:b.y,owner:0,source:'MINE'});
     onEnter(b);
-    assert.equal(b.maxHp-b.hp,11+16);
+    assert.equal(b.maxHp-b.hp,14+16);
     b.anchor=true; use(a,1);
     assert.equal(b.x,1);
     stunUnit(b);assert.equal(b.stunned,false);
@@ -421,5 +427,58 @@ function attributeCases(){
     use(a);use(a,1);
     assert.ok(b.reflect&&!b.shield&&S.spikes.length===1,'v10 counter rules');
   }
-  console.log('Attributes, new equipment, passive resistance, hazards, counters and v10 compatibility passed');
+  // Every previously resistant skill must now let unguarded damage through.
+  for(const key of Object.keys(SKILLS)){
+    const [a,b]=duel({},{skills:[key]});
+    const effect=traits('近接 遠隔 斬撃 衝撃 弾丸 光線 波動 爆発 電撃 炎 罠');
+    assert.equal(dealDamage(b,50,{side:0,effect}),50,key);
+  }
+  for(const weapon of ['NEON_BLADE','BOLT_RIFLE']){
+    const [a,b]=duel({frame:'HEAVY',weapon});
+    b.x=1;
+    const w=WEAPONS[weapon],expected=Math.round(w.dmg*(weapon==='NEON_BLADE' ? .85 : .7));
+    assert.equal(weaponInfo(w,'HEAVY').hit,expected);
+    doAttack(a,{rx:1,ry:0});
+    assert.equal(b.maxHp-b.hp,expected);
+  }
+  for(const version of [11,12]){
+    const [a,b]=duel({weapon:'PILE_BNKR'},{skills:['BACKSTEP','BLINK']},{replayVersion:version});
+    b.x=1;S.map[6][2]=1;
+    use(b);
+    doAttack(a,{rx:1,ry:0});
+    assert.equal(b.y,version===12?5:6);
+    assert.equal(b.hp===b.maxHp,version===12,'dodge an impact next to a wall');
+  }
+  for(const hp of [24,25]){
+    const [a,b]=duel({frame:'HEAVY'});
+    a.hp=hp;dealDamage(a,30,{side:1});
+    assert.equal(a.hp,hp===25?1:0);
+  }
+  for(const version of [11,12]){
+    const [a,b]=duel({frame:'ENGINEER',skills:['REPAIR','SHIELD']},{},{replayVersion:version});
+    a.hp=70;
+    use(a);use(a,1);
+    assert.equal(a.hp,version===12?90:100);
+    assert.equal(dealDamage(a,40,{side:1}),version===12?16:5);
+    assert.equal(skillFor('REPAIR').ap,version===12?2:1);
+    endTurn();startTurn();
+    assert.equal(a.ap,version===12?9:8,'QUICK LOAD once per turn');
+    assert.equal(a.skills[0].cd,5);
+    use(a); // cooldown prevents a second bonus
+    endTurn();startTurn();
+    assert.equal(a.ap,8);
+    assert.equal(a.skills[0].cd,3);
+  }
+  {
+    const [a,b]=duel({skills:['DRAIN','RESET']});
+    b.gauge=18;
+    use(a);
+    assert.equal(b.gauge,0);
+    assert.equal(a.gauge,28);
+    use(a,1);
+    assert.equal(a.skills[0].cd,1);
+    endTurn();startTurn();
+    assert.equal(a.ap,10);
+  }
+  console.log('Active defenses, frame traits, skill costs and v10/v11 replay compatibility passed');
 }

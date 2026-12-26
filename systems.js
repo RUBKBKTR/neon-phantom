@@ -2,21 +2,21 @@
 // Shape, resolution and AI evaluation use the same coordinates.
 const pattern=(cat,ap,dmg,range,tgt,color,rtag,desc)=>({kind:'pattern',cat,ap,dmg,range,tgt,color,rtag,desc,ranged:cat==='射撃'});
 const EXTRA_WEAPONS={
-  LANCE:pattern('近接',3,24,3,'line','#60eaff','貫き・直線3','敵を貫いて3マス先まで突く。生成壁には2倍ダメージ'),
-  ROTOR:pattern('近接',3,30,1,'adj','#52ffb6','周囲8マス','回転刃で隣接する全方向を攻撃。背後の敵にも届く'),
-  TALON:pattern('近接',2,24,1,'adj','#ff8298','隣接1・追撃','鋭い爪で連撃。HP半分以下の相手には威力+7'),
+  LANCE:pattern('近接',3,25,3,'line','#60eaff','貫き・直線3','敵を貫いて3マス先まで突く。生成壁には2倍ダメージ'),
+  ROTOR:pattern('近接',3,29,1,'adj','#52ffb6','周囲8マス','回転刃で隣接する全方向を攻撃。背後の敵にも届く'),
+  TALON:pattern('近接',2,25,1,'adj','#ff8298','隣接1・追撃','鋭い爪で連撃。HP半分以下の相手には威力+7'),
   BREAKER:pattern('近接',4,40,1,'adj','#ffb556','前方3・破砕','大槌で前方3マスを攻撃。生成壁を一撃で破壊'),
-  MAGNET:pattern('近接',3,23,3,'line','#df89ff','直線3・吸引','磁力の槍で最初の相手を1マス引き寄せる'),
-  RAIL:pattern('射撃',4,32,6,'line','#5bdfff','直線6・遠距離','直線上の最初の相手に命中。4マス以上先なら威力+14'),
-  TRIDENT:pattern('射撃',4,31,3,'line','#97ff68','前方3方向','3方向へ同時射撃。各射線は壁や最初の相手で止まる'),
-  LEECH:pattern('射撃',3,17,4,'line','#ff5991','直線4・吸収','与えたダメージの半分を回復する吸血弾'),
-  NEEDLE:pattern('射撃',3,22,5,'line','#a797ff','直線5・妨害','命中すると相手の次ターンのBITを1減らす。1ターン1回'),
-  PRISM:pattern('射撃',4,29,99,'ray','#ffce51','直線∞・蓄電','壁を貫く光線。相手にダメージを与えると必殺ゲージ+10'),
-  NOVA:pattern('特殊',4,32,4,'throw','#ffa044','投擲4・周囲8','着弾点の周囲8マスに爆風。中心は生成壁のみ破壊可能。自機は無傷'),
-  X_BOMB:pattern('特殊',3,32,4,'throw','#ff6acd','投擲4・X字','中心と斜め4マスに即着弾する分裂弾'),
-  QUAKE:pattern('特殊',4,30,5,'lob3','#eeae78','曲射3〜5・十字','着弾点とそこから縦横2マスをまとめて揺らす地震弾'),
-  COMET:pattern('特殊',5,38,6,'lob3','#95aeff','曲射3〜6・広域','即着弾する隕石。中心は直撃、周囲8マスは威力17'),
-  PULSE:pattern('特殊',3,22,2,'adj','#38ffde','周囲2マス','周囲2マスに衝撃波。壁越しにも届き、爆心の自分は無傷')
+  MAGNET:pattern('近接',3,24,3,'line','#df89ff','直線3・吸引','磁力の槍で最初の相手を1マス引き寄せる'),
+  RAIL:pattern('射撃',4,33,6,'line','#5bdfff','直線6・遠距離','直線上の最初の相手に命中。4マス以上先なら威力+14'),
+  TRIDENT:pattern('射撃',4,32,3,'line','#97ff68','前方3方向','3方向へ同時射撃。各射線は壁や最初の相手で止まる'),
+  LEECH:pattern('射撃',3,19,4,'line','#ff5991','直線4・吸収','与えたダメージの半分を回復する吸血弾'),
+  NEEDLE:pattern('射撃',3,23,5,'line','#a797ff','直線5・妨害','命中すると相手の次ターンのBITを1減らす。1ターン1回'),
+  PRISM:pattern('射撃',4,30,99,'ray','#ffce51','直線∞・蓄電','壁を貫く光線。相手にダメージを与えると必殺ゲージ+10'),
+  NOVA:pattern('特殊',4,34,4,'throw','#ffa044','投擲4・周囲8','着弾点の周囲8マスに爆風。中心は生成壁のみ破壊可能。自機は無傷'),
+  X_BOMB:pattern('特殊',3,33,4,'throw','#ff6acd','投擲4・X字','中心と斜め4マスに即着弾する分裂弾'),
+  QUAKE:pattern('特殊',4,31,5,'lob3','#eeae78','曲射3〜5・十字','着弾点とそこから縦横2マスをまとめて揺らす地震弾'),
+  COMET:pattern('特殊',5,43,6,'lob3','#95aeff','曲射3〜6・広域','即着弾する隕石。中心は直撃、周囲8マスは威力17'),
+  PULSE:pattern('特殊',3,23,2,'adj','#38ffde','周囲2マス','周囲2マスに衝撃波。壁越しにも届き、爆心の自分は無傷')
 };
 for(const [key,w] of Object.entries(EXTRA_WEAPONS))w.name=key.replace('_','-');
 
@@ -93,28 +93,34 @@ function moduleDef(cat,ap,cd,tag,desc,fx,test,run){
 }
 const EXTRA_SKILLS={
   BATTERY:moduleDef('強化',2,5,'+24%','必殺ゲージを24%充電','charge',u=>!u.ultUsed&&u.gauge<80,u=>addGauge(u,24)),
-  DRAIN:moduleDef('妨害',2,5,'-18%','相手の必殺ゲージを18%減らす','jam',(u,o)=>!o.ultUsed&&o.gauge>=28,(u,o)=>{o.gauge=Math.max(0,o.gauge-18);}),
+  DRAIN:moduleDef('妨害',1,5,'吸収','相手の必殺ゲージを最大25%奪い、同じ量を自分に加算','jam',
+    (u,o)=>!o.ultUsed&&o.gauge>=70&&o.gauge<100,(u,o)=>{
+      if(S.version<12){o.gauge=Math.max(0,o.gauge-18);return;}
+      const n=Math.min(25,o.gauge);
+      o.gauge-=n;addGauge(u,n);
+    }),
   PURGE:moduleDef('回復',1,4,'解除','弱体を解除。次ターンの封印・移動制限・BIT減少とHUNTに対応','repair',
     (u,o,d)=>u.bitPenalty||pendingDebuffs(u,d).length,(u,o,d)=>{
     if(S.attributes){cleanse(u,d);return;}
     u.haunt=null;if(u.silencedTurn>S.turn)u.silencedTurn=0;
     if(u.nextApMod<0){u.nextApMod=0;u.apNotes=[];}
   }),
-  PATCH:moduleDef('回復',2,5,'+18','HPを18回復し、次のターンのBIT+1','repair',u=>u.hp<=u.maxHp-18,u=>{healUnit(u,18,'PATCH');nextBits(u,1,'PATCH');}),
-  RESET:moduleDef('強化',2,4,'CD-3','もう一つのスキルの残りCDを3短縮','charge',u=>u.skills.some(s=>s.key!=='RESET'&&s.cd>=2),u=>{
-    for(const sk of u.skills)if(sk.key!=='RESET')sk.cd=Math.max(0,sk.cd-3);
+  PATCH:moduleDef('回復',2,6,'+16','HPを16回復し、次のターンのBIT+1','repair',u=>u.hp<=u.maxHp-16,u=>{healUnit(u,S.version>=12?16:18,'PATCH');nextBits(u,1,'PATCH');}),
+  RESET:moduleDef('強化',1,4,'CD-4','もう一つのスキルの残りCDを4短縮し、次ターンBIT+2','charge',u=>u.skills.some(s=>s.key!=='RESET'&&s.cd>=3),u=>{
+    for(const sk of u.skills)if(sk.key!=='RESET')sk.cd=Math.max(0,sk.cd-(S.version>=12?4:3));
+    if(S.version>=12)nextBits(u,2,'RESET');
   }),
-  AEGIS:moduleDef('防御',2,5,'-7','このターンの被ダメージを毎回7軽減','shield',(u,o)=>cheb(u,o)<=4,u=>{u.aegis=true;}),
+  AEGIS:moduleDef('防御',1,5,'-7','このターンの被ダメージを毎回7軽減。波動は10軽減','shield',(u,o)=>cheb(u,o)<=4,u=>{u.aegis=true;}),
   CAPACITOR:moduleDef('強化',1,5,'蓄電','このターンに被弾すると次ターンのBIT+3。1回限り','charge',(u,o)=>cheb(u,o)<=3,u=>{u.capacitor=true;}),
   THORNS:moduleDef('防御',1,4,'反刺','このターン、直撃を受けるたび相手に9ダメージ','reflect',(u,o)=>cheb(u,o)<=3,u=>{u.thorns=true;}),
-  STASIS:moduleDef('妨害',2,5,'封鎖','相手本体の次ターンの通常移動を封じる。移動スキルは使用可能','silence',(u,o)=>o.mv>=4,(u,o)=>{o.stasisTurn=S.turn+1;}),
+  STASIS:moduleDef('妨害',2,5,'減速','相手本体の次ターンの通常移動の基本上限を1マスにする。移動スキルは使用可能','silence',(u,o)=>o.mv>=4,(u,o)=>{o.stasisTurn=S.turn+1;}),
   SHORT:moduleDef('妨害',1,4,'解除','敵の防御スキルの持続効果をすべて解除。必殺技は対象外','jam',
     (u,o,d)=>activeStatuses(o,d.clears).length,(u,o,d)=>{
       if(S.attributes)dispel(o,d);
       else{o.fort=false;o.shield=false;o.aegis=false;}
     }),
   EMP:moduleDef('妨害',2,4,'EMP','周囲1マスの敵に14ダメージ。次ターンのBIT-1','jam',(u,o)=>cheb(u,o)<=1,u=>localPulse(u,1,14,'EMP')),
-  REPULSE:moduleDef('防御',2,4,'押出','周囲1マスの敵に10ダメージ、2マス押し出す','anchor',(u,o)=>cheb(u,o)<=1,u=>localPulse(u,1,10,'REPULSE')),
+  REPULSE:moduleDef('防御',2,4,'押出','周囲1マスの敵に15ダメージ、2マス押し出す','anchor',(u,o)=>cheb(u,o)<=1,u=>localPulse(u,1,S.version>=12?15:10,'REPULSE')),
   SONAR:moduleDef('設置',1,3,'探知','周囲2マスの罠と敵の幻影を除去。自分の罠も対象','xray',
     (u,o,d)=>S.decoys[o.side]&&cheb(u,o)<=2||S.spikes.some(c=>cheb(u,c)<=2)||
       o.revealed.some(k=>matchesTrait(SKILLS[k],d.clears))&&cheb(u,o)<=3,(u,o,d)=>{
@@ -141,6 +147,7 @@ const EXTRA_SKILLS={
       healUnit(u.owner||u,12,'VENT');
     })
 };
+EXTRA_SKILLS.DRAIN.afterVolley=true;
 for(const [key,d] of Object.entries(EXTRA_SKILLS)){
   d.name=key;
   d.local=['EMP','REPULSE','SONAR','MELT','VENT'].includes(key);

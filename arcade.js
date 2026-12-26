@@ -159,7 +159,8 @@ const Arcade=(()=>{
       S.map.forEach(row=>row.fill(0));
       for(const [x,y] of [[1,1],[5,1],[3,2],[2,5],[4,5]])S.map[y][x]=1;
       Object.assign(S.units[0],{x:1,y:3,sx:1,sy:3});
-      Object.assign(S.units[1],{x:4,y:3,sx:4,sy:3,hp:102,maxHp:102});
+      const hp=WEAPONS.NEON_BLADE.dmg*3;
+      Object.assign(S.units[1],{x:4,y:3,sx:4,sy:3,hp,maxHp:hp});
       REC=null;
     }
   }
@@ -196,7 +197,7 @@ const Arcade=(()=>{
       return ['exec',null,null,'EXECUTEで実行。両者の予約が1手ずつ同時に進む。'];
     }
     if(!UI.plan.length)return ['sk0',null,null,'敵が撃ってくる。SHIELDを先に予約して防ごう。'];
-    if(UI.plan.length<3)return ['atk',4,3,UI.plan.length===1?'残り7 BIT。敵を選んでBLADEを予約しよう。':'もう一度、敵にBLADEを予約。連続攻撃ができる。'];
+    if(UI.plan.length<3)return ['atk',4,3,UI.plan.length===1?'残り'+budget(S.units[0],simAct()).ap+' BIT。敵を選んでBLADEを予約しよう。':'もう一度、敵にBLADEを予約。連続攻撃ができる。'];
     return ['exec',null,null,'EXECUTEで決着。残ったBITは次のターンに持ち越せない。'];
   }
   function guide(){

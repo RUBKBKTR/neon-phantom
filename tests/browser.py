@@ -167,7 +167,7 @@ def arcade(page):
 def check_starters(page):
     starters=page.locator('#cStarters button')
     assert starters.count()==4
-    for i,hit in enumerate(['34','26','15','28']):
+    for i,hit in enumerate(['32','25','15','30']):
         starters.nth(i).click()
         assert page.locator('#pvDmgN').text_content()==hit
         assert page.evaluate("""() => {
@@ -179,11 +179,29 @@ def check_starters(page):
         }""")
     starters.nth(1).click()
     page.locator('#bStart').click()
-    assert page.evaluate("expectedDmg()===26 && S.units[0].maxHp===170")
+    assert page.evaluate("expectedDmg()===25 && S.units[0].maxHp===170")
+    page.evaluate("toSetup()")
+    page.locator('[data-tab="1"]').click()
+    page.locator('[data-cat="特殊"]').first.click()
+    page.locator('#cWeapons [data-k="HOWITZER"]').click()
+    assert page.locator('#pvDmgN').text_content()=='21'
+    assert '中央に21、両端に19' in page.locator('#cWeapons .sel').text_content()
+    page.locator('#bStart').click()
+    assert page.evaluate("expectedDmg()===21")
+    page.evaluate("toSetup()")
+    starters.nth(3).click()
+    page.locator('#bStart').click()
+    page.evaluate("SPEED=20;aiPlan=()=>[];S.map.forEach(row=>row.fill(0));refreshAll()")
+    page.locator('#bSk0').click()
+    page.mouse.click(*cell(page,1,6))
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.units[0].ap===9 && S.units[0].skills[0].cd===3")
+    assert 'QUICK LOAD +1' in page.locator('#apWhy').text_content()
     page.evaluate("toSetup()")
     starters.nth(0).click()
     page.close()
-    print('Starter cards, descriptions and HEAVY damage passed')
+    print('Starter cards, HEAVY damage, HOWITZER edges and QUICK LOAD passed')
 
 
 def supply(page):
@@ -352,17 +370,18 @@ def attributes(page):
     page.evaluate("store('armory',{tickets:7,items:['SONAR','AEGIS','MELT']});Supply.sync()")
     page.locator('[data-tab="2"]').click()
     skills=page.locator('#cSkills')
-    assert skills.locator('.resistTag').count()==34
+    assert skills.locator('.resistTag').count()==0
+    assert skills.locator('.affinities').count()==34
     page.select_option('#counterTarget','RESONANCE')
-    sonar=skills.locator('[data-k="SONAR"]')
-    assert sonar.is_visible() and skills.locator('[data-k="MELT"]').is_hidden()
-    assert '波動 −20%' in sonar.locator('.counterNote').text_content()
+    aegis=skills.locator('[data-k="AEGIS"]')
+    assert aegis.is_visible() and skills.locator('[data-k="MELT"]').is_hidden()
+    assert 'このターン毎回 −10' in aegis.locator('.counterNote').text_content()
     page.locator('[data-slot="0"]').click()
-    sonar.click()
+    aegis.click()
     page.locator('[data-slot="1"]').click()
     skills.locator('[data-k="SHIELD"]').click()
-    assert '軽減 20%（基準 15 → 12）' in page.locator('#counterInfo').text_content()
-    assert '遠隔 −10%' in page.locator('#equippedResists').text_content()
+    assert '装備中 SHIELD / AEGIS' in page.locator('#counterInfo').text_content()
+    assert not skills.locator('[data-k="SONAR"]').is_visible()
     page.select_option('#counterTarget','FORTIFY')
     assert '壁解除' in skills.locator('[data-k="MELT"] .counterNote').text_content()
     page.locator('#clearCounter').click()
@@ -372,22 +391,27 @@ def attributes(page):
         syncVisualPositions(); refreshAll(); aiPlan=()=>[{type:'attack',rx:-3,ry:0}];""")
     page.locator('#h0hp').click()
     rival=page.locator('#h1eq').text_content()
-    assert '自機 −20%' in rival and 'SONAR' not in rival, rival
+    assert '遠隔・波動・衝撃' in rival and 'AEGIS' not in rival, rival
     page.locator('#bExec').click()
     page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
-    assert page.evaluate("S.stats[0].taken===24")
-    assert 'RESIST　波動 −6' in page.locator('#log').text_content()
+    assert page.evaluate("S.stats[0].taken===31")
+    assert 'RESIST' not in page.locator('#log').text_content()
+    page.locator('#bSk0').click()
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===3 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.stats[0].taken===31+21")
+    assert page.locator('#hud .hudTraits').count()==2
     for w,h in [(320,568),(568,320),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.evaluate("layout()")
-        assert page.evaluate("""[...document.querySelectorAll('#hud .hudResist')].every(el=>{
+        assert page.evaluate("""[...document.querySelectorAll('#hud .hudTraits')].every(el=>{
             const rect=el.getBoundingClientRect();
             return rect.height>0 && rect.bottom<=$('hud').getBoundingClientRect().bottom &&
                 rect.bottom<=$('logPanel').getBoundingClientRect().top;
         })"""),(w,h)
         assert page.locator('#bExec').bounding_box()['y']<h
     page.close()
-    print('Attribute counters, loadout, hidden skills, HUD and resistance log passed')
+    print('Attribute counters, loadout, hidden skills, HUD and active-only mitigation passed')
 
 
 def cpu(page):
@@ -408,7 +432,7 @@ def cpu(page):
     assert page.evaluate("S.units[1].name") == expected
     assert page.evaluate("UI.deadline===0")
     page.keyboard.press("1")
-    assert page.evaluate("expectedDmg()===48 && UI.plan.length===1")
+    assert page.evaluate("expectedDmg()===44 && UI.plan.length===1")
     page.keyboard.press("z")
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Space")
@@ -461,7 +485,7 @@ def cpu(page):
     page.keyboard.press('Enter')
     page.locator('#result').wait_for(timeout=5000)
     assert page.locator('#rT').inner_text() == 'VICTORY'
-    assert page.evaluate("LAST_REPLAY.v===11 && validReplay({...LAST_REPLAY,v:10}) && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
+    assert page.evaluate("LAST_REPLAY.v===12 && validReplay({...LAST_REPLAY,v:11}) && validReplay({...LAST_REPLAY,v:10}) && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
     page.locator('#bWatch').click()
     assert page.evaluate("UI.replay && store('career').win===1")
     page.locator('#rbExit').click()
