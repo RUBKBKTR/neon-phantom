@@ -7,6 +7,7 @@ const src = read('index.html').split('<script>')[1].split('</script>')[0];
 const menu = read('arcade.js');
 const part = (a,b) => src.slice(src.indexOf(a), src.indexOf(b,src.indexOf(a)));
 const simulate = new Function('assert','samples', [
+  fs.readFileSync(require('node:path').join(__dirname,'../systems.js'),'utf8'),
   part("'use strict'", 'const V={'),
   part('const TONES=', 'function rgb2hsl'),
   part('function simPlan()', 'function threatNow'),
@@ -31,7 +32,7 @@ function run(assert,samples) {
         let cleared=0;
         for(let i=0;i<samples;i++){
           Math.random=mulberry32(m.seed+i*12487);
-          newMatch(m.seed,pilot,m);
+          newMatch(m.seed,pilot,m,{zone:missions.indexOf(m)+1});
           while(!S.over && S.turn<=35){
             const plans=['NORMAL',m.level].map((level,s)=>sanitizePlan(s,aiPlan(s,{level})));
             for(const event of runTurn(plans)){}

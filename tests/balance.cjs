@@ -5,6 +5,7 @@ const path = require('node:path');
 const script = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').split('<script>')[1].split('</script>')[0];
 const part = (a,b) => script.slice(script.indexOf(a), script.indexOf(b,script.indexOf(a)));
 const rules = new Function('options', [
+  fs.readFileSync(require('node:path').join(__dirname,'../systems.js'),'utf8'),
   part("'use strict'", 'const V={'),
   part('const TONES=', 'function rgb2hsl'),
   part('function simPlan()', 'function threatNow'),

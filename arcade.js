@@ -24,18 +24,18 @@ const Arcade=(()=>{
     {zone:'高架貨物線',name:'VESPER',level:'EASY',seed:10566,frame:'GHOST',weapon:'TWIN_TRIG',skills:['OVERCLOCK','SHIELD'],ult:'PHANTOM_MIRAGE',tone:'VIOLET',turns:9,hp:35,
       story:'警備機の記録に、見覚えのない指令が残っていた。発信元を追い、高架の追撃機を振り切れ。',
       tip:'射程3の連射が来る。壁を挟んで接近し、分身が出たら広い攻撃で巻き込もう。'},
-    {zone:'製鉄プラント',name:'GOLIATH',level:'NORMAL',seed:75138,frame:'HEAVY',weapon:'PILE_BNKR',skills:['HOOK','ANCHOR'],ult:'GIGA_CANNON',tone:'CRIMSON',turns:11,hp:30,
+    {zone:'製鉄プラント',name:'GOLIATH',level:'NORMAL',seed:75507,frame:'HEAVY',weapon:'PILE_BNKR',skills:['HOOK','ANCHOR'],ult:'GIGA_CANNON',tone:'CRIMSON',turns:11,hp:30,
       story:'街から消えた電力は、地下へ送られている。搬入口の重装機を突破し、送電網に接続せよ。',
       tip:'直線上にいると引き寄せられる。壁を背負わずに戦い、相手のHPを少しずつ削ろう。'},
-    {zone:'地下変電所',name:'CIRCUIT',level:'NORMAL',seed:49240,frame:'ENGINEER',weapon:'HOWITZER',skills:['WALL_GEN','MINE'],ult:'ORBITAL_STRIKE',tone:'CITRUS',turns:9,hp:35,
+    {zone:'地下変電所',name:'CIRCUIT',level:'NORMAL',seed:50839,frame:'ENGINEER',weapon:'HOWITZER',skills:['WALL_GEN','MINE'],ult:'ORBITAL_STRIKE',tone:'CITRUS',turns:9,hp:35,
       story:'端末に浮かぶ文字は「PHANTOM」。街を守るはずの防衛網が、すべての無人機を乗っ取っている。',
       tip:'砲撃には3マス以上の距離が必要だ。横にかわしながら、敵の懐へ飛び込もう。'},
-    {zone:'第七中継塔',name:'AFTERIMAGE',level:'NORMAL',seed:62071,frame:'GHOST',weapon:'RESONANCE',skills:['BLINK','OVERCLOCK'],ult:'STATIC_HAUNT',tone:'SAKURA',turns:8,hp:35,
+    {zone:'第七中継塔',name:'AFTERIMAGE',level:'NORMAL',seed:63424,frame:'GHOST',weapon:'RESONANCE',skills:['BLINK','OVERCLOCK'],ult:'STATIC_HAUNT',tone:'SAKURA',turns:8,hp:35,
       story:'中枢への進入コードを奪い返せ。立ち塞がるのは、かつて君の相棒が乗っていたはずの機体だ。',
       tip:'壁際では共振波が強くなる。HUNTを受けたら、開始位置から2マス以上離れて終えよう。'},
-    {zone:'夜明けの中枢',name:'PHANTOM',level:'HARD',seed:81770,frame:'ASSAULT',weapon:'INFERNO',skills:['ANCHOR','REFLECT'],ult:'COUNTER_RUSH',tone:'NEGATIVE',turns:12,hp:25,
+    {zone:'夜明けの中枢',name:'PHANTOM',level:'HARD',seed:85685,frame:'ASSAULT',weapon:'TRIDENT',skills:['AEGIS','REFLECT'],ult:'COUNTER_RUSH',tone:'NEGATIVE',turns:12,hp:25,
       story:'火の海の向こう、最後の端末が起動する。防衛網の本体を停止させ、街に朝を取り戻せ。',
-      tip:'炎の外から射撃で狙おう。敵の必殺ゲージが満ちたら、反撃を警戒して間合いを取ろう。'}
+      tip:'3方向の射撃を壁でかわそう。敵の必殺ゲージが満ちたら、反撃を警戒して間合いを取ろう。'}
   ];
   let selected=0,refitting=false,mode=null,homeIndex=0,dialogOrigin=null;
   let reduced=false,music=false,previewTone=null,replayFrom=null;
@@ -118,15 +118,19 @@ const Arcade=(()=>{
     $('targetName').textContent=stage.name;
     $('brief').style.setProperty('--tint',TONES[stage.tone].sw);
     portrait('boss',stage.frame,stage.tone,-1);
-    $('enemyKit').textContent=stage.frame+'   /   '+WEAPONS[stage.weapon].name+'　'+FRAMES[stage.frame].hp+' HP';
-    $('tactic').textContent=stage.tip;
+    $('enemyKit').textContent=stage.frame+'   /   '+WEAPONS[stage.weapon].name+'　'+(SECTORS[selected].hp||FRAMES[stage.frame].hp)+' HP';
+    const d=SECTORS[selected];
+    $('tactic').textContent=d.trait;
+    $('sectorRule').style.setProperty('--signal',d.color);
+    $('sectorRule').innerHTML='<b>'+d.mark+'　'+d.tag+'</b> '+d.floor;
     $('medals').innerHTML=['勝利',stage.turns+'ターン以内','残りHP '+stage.hp+'%以上'].map((t,i)=>'<li class="'+(p.marks[selected]&(1<<i)?'won':'')+'">★ '+t+'</li>').join('');
     $('missionBuild').textContent='YOU　'+CFG.frame+'　/　'+WEAPONS[CFG.weapon].name+'　/　'+CFG.skills.map(k=>SKILLS[k].name).join(' + ');
     const grid=$('miniBoard').getContext('2d');
     const map=genMap(mulberry32(stage.seed)).map;
+    const tiles=fieldTiles(selected+1,map,1,{x:0,y:6});
     grid.fillStyle='#080e20';grid.fillRect(0,0,168,168);
     map.forEach((row,y)=>row.forEach((wall,x)=>{
-      grid.fillStyle=wall?'#526291':!x&&y===6?'#28faff':x===6&&!y?'#ff4669':'#152542';
+      grid.fillStyle=wall?'#526291':!x&&y===6?'#28faff':x===6&&!y?'#ff4669':onTile(tiles,{x,y})?d.color:'#152542';
       grid.fillRect(24*x+1,24*y+1,22,22);
     }));
   }
@@ -135,7 +139,7 @@ const Arcade=(()=>{
     const m=missions[selected];
     mode=selected;refitting=false;
     RIVAL={...m,skills:m.skills.slice()};
-    startBattle({seed:m.seed});
+    startBattle({seed:m.seed,zone:selected+1});
   }
   function beginTraining(){
     mode='training';
@@ -172,7 +176,8 @@ const Arcade=(()=>{
     panel.hidden=!m;
     if(!m)return;
     const u=S.units[0],threshold=Math.ceil(u.maxHp*m.hp/100);
-    panel.innerHTML='<b>'+m.zone+'</b>　勝利でクリア<br>★ '+m.turns+'ターン以内　★ 残りHP '+threshold+'以上<br>'+m.tip;
+    const d=SECTORS[mode];
+    panel.innerHTML='<b>'+m.zone+'</b>　勝利でクリア<br>★ '+m.turns+'ターン以内　★ 残りHP '+threshold+'以上<br>'+d.floor+'<br>'+d.trait+'<br>'+m.tip;
   }
   function retry(){
     if(training()){toSetup();campaign();return true;}
@@ -265,9 +270,10 @@ const Arcade=(()=>{
     }
     const xp=(won?100:kind==='draw'?60:35)+extra*50;
     p.xp+=xp;store('career',p);
+    const tickets=Supply.grant((won?2:1)+extra);
     const loot=collect(f);
     const unlocked=achievements(p).filter(([, ,value,goal],i)=>previous[i][2]<goal&&value>=goal);
-    reward={xp,bits,extra,levelUp:before<level(p),loot,unlocked};
+    reward={xp,tickets,bits,extra,levelUp:before<level(p),loot,unlocked};
   }
   function result(kind){
     const recap=$('arcResult'),drop=$('rDrop'),again=$('bRematch'),back=$('bLoadout');
@@ -285,7 +291,9 @@ const Arcade=(()=>{
     if(!reward)return;
     const {xp,bits,extra,levelUp,loot}=reward,p=progress(),m=activeStage();
     recap.hidden=false;
-    recap.innerHTML='<div><strong>+'+xp+' XP</strong><span>'+(levelUp?'LEVEL UP　':'')+'LV. '+pad2(level(p))+'　'+p.xp%300+' / 300</span></div>'+
+    const tickets=NET.on?'<b class="ticketEarn">チケット +'+reward.tickets+'</b>':
+      '<button class="ticketEarn" id="resultSupply">ガチャ　+'+reward.tickets+'枚 〉</button>';
+    recap.innerHTML='<div><strong>+'+xp+' XP</strong>'+tickets+'<span>'+(levelUp?'LEVEL UP　':'')+'LV. '+pad2(level(p))+'　'+p.xp%300+' / 300</span></div>'+
       '<div class="meter"><i style="width:'+(p.xp%300/3)+'%"></i></div>';
     if(m){
       const victory=kind==='win',last=mode===missions.length-1;
@@ -299,6 +307,7 @@ const Arcade=(()=>{
     if(reward.unlocked.length){
       recap.innerHTML+='<div class="achieved">実績解除　'+reward.unlocked.map(([name])=>'★ '+name).join('　')+'</div>';
     }
+    if($('resultSupply'))$('resultSupply').onclick=()=>Supply.open();
     const f=S.units[0].frame;
     if(!loot)return;
     drop.hidden=false;
@@ -476,9 +485,9 @@ const Arcade=(()=>{
     if(/^#room=/i.test(location.hash))hangar();else home();
     window.addEventListener('load',()=>{pilot();if(UI.screen==='missions')campaign(selected);});
   }
-  return {boot,training,story,battle,guide,guideCell,permit,retry,missionInfo,record,result,leave,key,syncAudio,
+  return {boot,refreshBrief:()=>campaign(selected),training,story,battle,guide,guideCell,permit,retry,missionInfo,record,result,leave,key,syncAudio,
     get music(){return music;},get reduced(){return reduced;},get refitting(){return refitting;},
     get level(){return activeStage()?.level;},
-    get header(){return training()?'TRAINING':story()?'STAGE '+pad2(mode+1)+' / '+activeStage().name:'';},
+    get header(){return training()?'TRAINING':story()&&S?.zone===6&&S.awake?'PHANTOM II':story()?'STAGE '+pad2(mode+1)+' / '+activeStage().name:'';},
     get stage(){return activeStage();}};
 })();

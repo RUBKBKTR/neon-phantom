@@ -42,6 +42,7 @@ def standalone(page):
         page.keyboard.press('Escape')
     page.locator('#missionBtn').click()
     page.locator('#launch').click()
+    assert page.evaluate("S.zone===1 && S.tiles.length===3")
     page.evaluate("SPEED=45")
     for turn in range(25):
         if page.evaluate('S.over'):
@@ -56,7 +57,7 @@ def standalone(page):
             await playing;
         }""",turn)
     page.locator('#result').wait_for()
-    snapshot="[S.turn,S.units.map(u=>u.hp),store('career'),store('paints')]"
+    snapshot="[S.turn,S.units.map(u=>u.hp),store('career'),store('paints'),store('armory')]"
     outcome=page.evaluate(snapshot)
     assert outcome[2]['xp']>0
     page.locator('#bWatch').click()
@@ -123,12 +124,15 @@ def arcade(page):
         }""",[side,turn])
         page.locator('#result').wait_for()
     finish(0,1)
-    assert page.evaluate("store('career').lose===1 && !store('career').marks[0]")
+    page.locator('#resultSupply').click()
+    assert '6 枚' in page.locator('#ticketCount').text_content()
+    page.locator('#supplyBack').click()
+    assert page.evaluate("store('armory').tickets===6 && store('career').lose===1 && !store('career').marks[0]")
     page.locator('#bRematch').click()
     assert page.evaluate("S.seed===9628 && S.turn===1 && !S.over")
     finish(1,14)
     assert '初陣' in page.locator('.achieved').text_content()
-    assert page.evaluate("store('career').marks[0]===5 && store('career').xp===235")
+    assert page.evaluate("store('career').marks[0]===5 && store('career').xp===235 && store('armory').tickets===10")
     page.locator('#bTone').click()
     page.locator('#bRematch').click()
     assert page.locator('#route button:disabled').count()==4
@@ -155,7 +159,7 @@ def arcade(page):
     page.locator('#bRematch').click()
     page.locator('#pilotBtn').click()
     assert page.locator('.medal.won').count()==4
-    assert page.evaluate("store('career').win===7 && store('career').best===7 && store('career').marks.every(m=>m===7)")
+    assert page.evaluate("store('armory').tickets===38 && store('career').win===7 && store('career').best===7 && store('career').marks.every(m=>m===7)")
     page.close()
     print('Training, settings, campaign progression, records and collectible paints passed')
 
@@ -182,7 +186,124 @@ def check_starters(page):
     print('Starter cards, descriptions and HEAVY damage passed')
 
 
+def supply(page):
+    assert page.evaluate("Supply.inventory().size===12 && Supply.permitted(CFG)")
+    # An old loadout can contain items that are no longer starters.
+    page.evaluate("store('build',{...CFG,weapon:'RAIL',skills:['BLINK','AEGIS']})")
+    page.reload()
+    assert page.evaluate("CFG.weapon==='NEON_BLADE' && CFG.skills.join()==='BLINK,BACKSTEP'")
+    page.locator('#homeSupply').click()
+    assert '1/26' in page.locator('#supplyOdds').text_content()
+    page.locator('#showPool').click()
+    assert page.locator('#supplyList details').count()==26
+    page.locator('#draw5').click()
+    page.locator('.received').first.wait_for()
+    assert page.locator('.received').count()==5
+    assert page.evaluate("store('armory').tickets===0 && Supply.inventory().size===17")
+    weapon=page.locator('[data-wear]').first.get_attribute('data-wear')
+    page.locator('[data-wear]').first.click()
+    page.locator('#supplyDone').click()
+    page.reload()
+    assert page.evaluate("CFG.weapon") == weapon
+    page.locator('#freeBtn').click()
+    page.locator('[data-tab="2"]').click()
+    page.locator('#cSkills .unowned').first.click()
+    assert 'スキルガチャ' in page.locator('#poolName').text_content()
+    assert page.locator('#draw1').is_disabled() and page.locator('#draw5').is_disabled()
+    page.keyboard.press('Escape')
+    page.evaluate("Supply.grant(1)")
+    page.locator('#loadSupply').click()
+    page.locator('[data-pool="skill"]').click()
+    page.locator('#draw1').click()
+    skill=page.locator('[data-index="1"]').get_attribute('data-wear')
+    page.locator('[data-index="1"]').click()
+    page.locator('#supplyDone').click()
+    assert page.evaluate("CFG.skills[1]") == skill
+    assert page.evaluate("store('armory').tickets===0 && Array.from({length:100},()=>Supply.randomPilot()).every(p=>Supply.permitted(p))")
+    page.locator('#hangarBack').click()
+    page.locator('#preferencesBtn').click()
+    page.locator('#set_motion').click()
+    page.keyboard.press('Escape')
+    page.locator('#freeBtn').click()
+    page.evaluate("Supply.grant(50)")
+    page.locator('#loadSupply').click()
+    page.evaluate("""() => {
+      for(const tab of document.querySelectorAll('[data-pool]')){
+        tab.click();
+        for(let i=0;i<10&&!$('draw1').disabled;i++){
+          ($('draw5').disabled?$('draw1'):$('draw5')).click();
+          $('againSupply').click();
+        }
+      }
+    }""")
+    assert page.evaluate("store('armory').tickets===4 && Supply.inventory().size===64")
+    assert page.locator('#draw1').is_disabled()
+    page.reload()
+    assert page.evaluate("Supply.inventory().size===64 && Supply.permitted(CFG)")
+    assert page.evaluate("CFG.skills[1]") == skill
+    # Simulate a full browser store with an older, readable local copy.
+    assert page.evaluate("""() => {
+        Storage.prototype.setItem=()=>{throw Error('quota')};
+        Supply.grant(1);
+        return store('armory').tickets===5 && localStorage.getItem('npx_armory')!==null;
+    }""")
+    page.close()
+    print('Migration, gacha pools, no duplicates, unlocks, direct equip and persistence passed')
+
+
+def walls(page):
+    page.locator('#cStarters button').nth(3).click()
+    page.locator('[data-tab="1"]').click()
+    page.locator('#cWeapons [data-k=NEON_BLADE]').click()
+    page.locator('#bStart').click()
+    page.evaluate("SPEED=25; aiPlan=()=>[]; S.map.forEach(r=>r.fill(0)); refreshAll()")
+    def aim():
+        if page.evaluate("navigator.maxTouchPoints"):
+            page.touchscreen.tap(*cell(page,1,6))
+            assert page.evaluate("UI.sel?.x===1 && UI.sel?.y===6")
+            page.touchscreen.tap(*cell(page,1,6))
+        else:
+            page.mouse.click(*cell(page,1,6))
+    page.locator('#bSk1').click()
+    aim()
+    assert page.evaluate("UI.plan[0]?.key==='WALL_GEN'")
+    aim()
+    assert page.evaluate("UI.plan[1]?.type==='attack'")
+    page.locator('#bUndo').click()
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.map[6][1]===2 && S.wallHp['1,6']===30")
+    aim()
+    assert page.evaluate("UI.plan[0]?.type==='attack' && UI.plan[0].rx===1")
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===3 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.map[6][1]===0 && !S.wallHp['1,6']")
+    page.close()
+    print('Planned and built walls targeted and destroyed via board input')
+
+
+def campaign_fields(page):
+    for zone in range(1,7):
+        page.evaluate("store('career',{marks:[7,7,7,7,7,0]})")
+        page.locator('#missionBtn').click()
+        page.locator('#route button').nth(zone-1).click()
+        assert page.locator('#sectorRule').inner_text()
+        page.locator('#launch').click()
+        assert page.evaluate("S.zone") == zone
+        assert page.evaluate("S.tiles.length>0 && REC.zone===S.zone")
+        page.evaluate("SPEED=3; aiPlan=()=>[]")
+        page.locator('#bExec').click()
+        page.wait_for_function("S.turn===2 && !UI.busy && S.phase==='plan'")
+        if zone==5:
+            assert page.evaluate("S.stats[0].taken===16")
+            assert '着弾範囲内' in page.locator('#hint').inner_text()
+        page.reload()
+    page.close()
+    print('All six mission layouts, live hazard effects, tracking damage and warnings passed')
+
+
 def cpu(page):
+    page.evaluate("store('armory',{tickets:5,items:['BOLT_RIFLE','FORTIFY','OVERCLOCK','TWIN_TRIG']});Supply.sync()")
     page.locator('#bClock').click()
     page.locator('#bSound').click()
     page.locator('[data-tab="1"]').click()
@@ -252,7 +373,7 @@ def cpu(page):
     page.keyboard.press('Enter')
     page.locator('#result').wait_for(timeout=5000)
     assert page.locator('#rT').inner_text() == 'VICTORY'
-    assert page.evaluate("LAST_REPLAY.v===9 && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
+    assert page.evaluate("LAST_REPLAY.v===10 && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
     page.locator('#bWatch').click()
     assert page.evaluate("UI.replay && store('career').win===1")
     page.locator('#rbExit').click()
@@ -325,7 +446,7 @@ def online(host, guest):
     guest.evaluate('toSetup()')
     host.locator('#result').wait_for(timeout=4000)
     assert host.locator('#bWatch').is_hidden() and host.locator('#bRematch').is_disabled()
-    assert host.evaluate("!store('career')")
+    assert host.evaluate("!store('career') && !store('armory')")
     print('Two-tab lockstep, queue, sync, HACK, disconnect passed')
 
 
@@ -347,6 +468,10 @@ if __name__ == '__main__':
             if hangar: page.locator('#freeBtn').click()
             return page
 
+        supply(load(browser.new_context(),False))
+        campaign_fields(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True),False))
+        walls(load(browser.new_context()))
+        walls(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
         arcade(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True),False))
         arcade(load(browser.new_context(),False))
         check_starters(load(browser.new_context(viewport=dict(width=360,height=740),is_mobile=True,has_touch=True)))

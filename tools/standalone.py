@@ -16,11 +16,12 @@ def uri(asset):
 def bundle():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "arcade.css").read_text(encoding="utf-8")
-    js = (ROOT / "arcade.js").read_text(encoding="utf-8")
+    for name in ('supply.js','systems.js','arcade.js'):
+        js = (ROOT / name).read_text(encoding="utf-8")
+        html = html.replace(f'<script src="{name}"></script>', '<script>' + js + '</script>')
     css = re.sub(r"url\((assets/[^)]+)\)", lambda m: "url(" + uri(m[1]) + ")", css)
     html = html.replace('<link rel="preload" as="image" href="assets/skyline.png">', '')
     html = html.replace('<link rel="stylesheet" href="arcade.css">', '<style>' + css + '</style>')
-    html = html.replace('<script src="arcade.js"></script>', '<script>' + js + '</script>')
     html = html.replace('src="assets/title.svg"', 'src="' + uri("assets/title.svg") + '"')
     terms = "\n".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / 'assets/fonts').glob('*-LICENSE.txt')))
     assert 'assets/' not in html and '</script>' not in terms
@@ -28,7 +29,7 @@ def bundle():
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1] if len(sys.argv) > 1 else 'neon-phantom-arcade.html')
+    target = Path(sys.argv[1] if len(sys.argv) > 1 else 'neon-phantom-forge.html')
     if target.resolve() == ROOT / 'index.html':
         raise SystemExit("Choose a separate output filename")
     target.write_text(bundle(), encoding='utf-8')

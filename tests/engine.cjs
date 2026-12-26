@@ -5,12 +5,13 @@ const html = fs.readFileSync(require('node:path').join(__dirname, '../index.html
 const script = html.split('<script>')[1].split('</script>')[0];
 const part = (a, b) => script.slice(script.indexOf(a),script.indexOf(b,script.indexOf(a)));
 const rules = new Function('assert', [
+  fs.readFileSync(require('node:path').join(__dirname,'../systems.js'),'utf8'),
   part("'use strict'", 'const V={'),
   part('const TONES=', 'function rgb2hsl'),
   part('function simPlan()', 'function threatNow'),
-  part('function randomCfg()', 'function cpuLevel()'),
+  part('function randomCfg(', 'function cpuLevel()'),
   part('function encAct(', 'function recTurn('),
-  edgeCases.toString(), balanceCases.toString(), testRules.toString(), 'edgeCases();balanceCases();testRules()'
+  edgeCases.toString(), balanceCases.toString(), expansionCases.toString(), testRules.toString(), 'edgeCases();balanceCases();expansionCases();testRules()'
 ].join('\n'));
 rules(assert);
 
@@ -29,7 +30,7 @@ function testRules() {
     return stateHash();
   };
   try {
-    for(let seed=1;seed<=120;seed++){
+    for(let seed=1;seed<=1000;seed++){
       const a=randomCfg(),b=randomCfg();
       const host=newMatch(seed,a,b),guest=newMatch(seed,b,a,{mirror:true});
       const replay=newMatch(seed,a,b);
@@ -47,7 +48,7 @@ function testRules() {
         turns++;
       }
     }
-    console.log('120 matches, '+turns+' turns checked in both orientations and replay');
+    console.log('1000 matches, '+turns+' turns checked in both orientations and replay');
   }finally{Math.random=mathRandom;}
 }
 
@@ -197,4 +198,75 @@ function balanceCases(){
     assert.equal(stateHash(),before);
   }finally{Math.random=orig;}
   console.log('Frame passives, SPIKE, v7/v8, DASH vs BACKSTEP and CPU checks passed');
+}
+
+function expansionCases(){
+  const pilot={frame:'ASSAULT',weapon:'NEON_BLADE',skills:['WALL_GEN','SHIELD'],ult:'OVERDRIVE'};
+  const turn=a=>{for(const _ of runTurn([a,[]])){}};
+  const wall=rx=>doSkill(S.units[0],{slot:0,key:'WALL_GEN',rx,ry:0});
+  const ready=(weapon=pilot.weapon,zone=0)=>{
+    newMatch(1,{...pilot,weapon},pilot,{zone});
+    S.map.forEach(r=>r.fill(0));
+  };
+  assert.equal(Object.keys(WEAPONS).length,30);
+  assert.equal(Object.keys(SKILLS).length,34);
+  for(const [key,w] of Object.entries(WEAPONS)){
+    ready(key);
+    const n=w.tgt==='lob3'?3:w.tgt==='lob'?2:1;
+    const canAim=x=>targetOptions(0,6,w.tgt,w.range,0).some(c=>c.x===x&&c.y===6);
+    if(w.tgt!=='ray'){
+      S.map[6][n]=1;assert.ok(!canAim(n),key+' terrain');S.map[6][n]=0;
+    }
+    wall(n);
+    assert.equal(S.wallHp[n+',6'],WALL_HP,key+' placement');
+    assert.ok(canAim(n),key+' targeting');
+    if(['line','lineS','dash'].includes(w.tgt))assert.ok(!canAim(n+1),key+' cover');
+    const plan=[{type:'attack',rx:n,ry:0}];
+    assert.deepEqual(sanitizePlan(0,plan),plan,key+' valid attack');
+    turn(plan);
+    assert.ok((S.wallHp[n+',6']||0)<WALL_HP,key+' damage');
+  }
+  for(const key of Object.keys(EXTRA_SKILLS)){
+    newMatch(1,{...pilot,skills:[key,'BLINK']},pilot);
+    const act={type:'skill',key,slot:0,rx:0,ry:0};
+    assert.deepEqual(sanitizePlan(0,[act]),[act],key);
+    turn([act]);
+    assert.equal(S.units[0].skills[0].cd,SKILLS[key].cd,key);
+  }
+  for(const [key,power] of Object.entries({SHOCK_ROD:28,SCATTER:36,BLOOD_SCY:34,ARC_MORTAR:28})){
+    newMatch(1,{...pilot,weapon:key},pilot,{replayVersion:9});
+    assert.equal(weaponFor(S.units[0]).dmg,power,'v9 '+key);
+  }
+  // A new defensive skill must activate even on the second side of step 1.
+  newMatch(1,pilot,{...pilot,skills:['AEGIS','STASIS']});
+  S.map.forEach(r=>r.fill(0));
+  Object.assign(S.units[1],{x:1,y:6});
+  for(const _ of runTurn([[{type:'attack',rx:1,ry:0}],[{type:'skill',slot:0,key:'AEGIS'},{type:'skill',slot:1,key:'STASIS'}]])){}
+  assert.equal(S.stats[1].taken,WEAPONS.NEON_BLADE.dmg-7);
+  assert.deepEqual(sanitizePlan(0,[{type:'move',dx:0,dy:-1}]),[]);
+  turn([]);
+  assert.equal(sanitizePlan(0,[{type:'move',dx:0,dy:-1}]).length,1);
+  newMatch(1,{...pilot,skills:['WALL_GEN','MELT']},pilot);
+  S.map.forEach(r=>r.fill(0));S.units[0].hp=80;wall(1);
+  turn([{type:'skill',slot:1,key:'MELT'}]);
+  assert.equal(S.units[0].hp,88);
+  assert.ok(isFloor(1,6));
+  for(let zone=1;zone<=6;zone++){
+    ready(undefined,zone);
+    const [me,enemy]=S.units;
+    me.hp=80;enemy.hp=Math.min(70,enemy.maxHp/2);
+    S.turn=zone===2?3:2;
+    fieldStart();
+    assert.ok(S.tiles.length);
+    Object.assign(me,S.tiles[0]);
+    fieldEnd();
+    if(zone===1){assert.equal(me.hp,94);assert.equal(enemy.shield,S.turn);}
+    else if(zone===4){assert.equal(me.nextApMod,2);assert.equal(enemy.hp,70);}
+    else assert.equal(me.hp,80-SECTORS[zone-1].power);
+    if(zone===2)assert.ok(enemy.backstep);
+    if(zone===3){S.map[0][5]=1;assert.equal(dealDamage(enemy,10,{side:0,atk:true}),4);}
+    if(zone===5)assert.ok(S.decoys[1]);
+    if(zone===6)assert.equal(dealDamage(enemy,10,{side:0,atk:true}),18);
+  }
+  console.log('All 30 weapons target and damage WALL GEN. New skills and six campaign fields passed');
 }
