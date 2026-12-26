@@ -9,6 +9,7 @@ const rules = new Function('assert', [
   part("'use strict'", 'const V={'),
   part('const TONES=', 'function rgb2hsl'),
   part('function simPlan()', 'function threatNow'),
+  part('function moveCells(', 'function enterMode('),
   part('function randomCfg(', 'function cpuLevel()'),
   part('function encAct(', 'function recTurn('),
   edgeCases.toString(), balanceCases.toString(), expansionCases.toString(), testRules.toString(), 'edgeCases();balanceCases();expansionCases();testRules()'
@@ -93,6 +94,34 @@ function edgeCases(){
   for(const step of runTurn([[move,atk],[{...move,dx:-1}]])){}
   assert.equal(S.stats[0].taken,10,'collision');
   assert.equal(S.stats[1].taken,10,'collision cancels remaining actions');
+  ready();
+  const route=(x,y,steps=5,walls=new Set())=>moveCells(0,6,steps,walls).find(c=>c.x===x&&c.y===y)?.path;
+  assert.deepEqual(route(1,6,1),[[1,0]],'a rival is a legal destination');
+  assert.equal(route(2,6,2),undefined,'do not use a rival as an automatic shortcut');
+  assert.equal(route(2,6).length,4,'keep safe detours');
+  assert.equal(route(1,6,0),undefined);
+  assert.equal(route(0,5,1,new Set([5*N])),undefined,'planned wall');
+  S.map[5][0]=2;
+  assert.equal(route(0,5),undefined,'built wall');
+  S.map[5][0]=0;
+  S.decoys[1]=Object.assign(makeDecoy(S.units[1]),{x:0,y:5});
+  assert.deepEqual(route(0,5),[[0,-1]],'MIRAGE has the same targeting rules');
+  assert.equal(route(1,5),undefined,'choose the occupied step explicitly');
+  assert.ok(moveCells(1,6,1,new Set()).some(c=>c.x===2&&c.y===6),'can queue a follow-up step');
+  assert.ok(!targetOptions(0,6,'square',2,0).some(c=>c.x===1&&c.y===6),'placement still excludes occupants');
+  for(const action of [move,blink]){
+    for(const leaves of [true,false]){
+      ready();
+      const plans=[[action],leaves?[move]:[]];
+      for(const step of runTurn(plans)){}
+      assert.deepEqual(S.units.map(u=>u.x),leaves?[1,2]:[0,1]);
+      assert.deepEqual(S.stats.map(s=>s.taken),[0,0]);
+    }
+  }
+  ready();
+  for(const step of runTurn([[move,atk],[{...move,dx:-1}]])){}
+  assert.deepEqual(S.units.map(u=>u.x),[0,1]);
+  assert.deepEqual(S.stats.map(s=>s.taken),[10,10],'crossing still causes a clash');
   // A mortar hits two smoke targets. Reversing their rolls may spare the wrong one.
   for(let seed=1;seed<=25;seed++){
     const simulate=mirror=>{

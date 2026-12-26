@@ -1251,7 +1251,8 @@ header.title{position:relative}
     </ul>
     <h4>衝突</h4>
     <ul>
-      <li>相手がいるマスへの移動は失敗（ダメージなし）。</li>
+      <li><b>MOVE</b> か <b>BLINK</b> を選ぶと、相手の現在地にも移動を予約できます。実行時に空けば成功、相手が残ればその移動は失敗します（ダメージなし）。</li>
+      <li>何も選ばず相手を押すと攻撃します。</li>
       <li>同じマスへ同時に移動（またはすれ違い）すると<b>正面衝突</b>：両者10ダメージ＋スタン。</li>
       <li>スタンするとそのターンの残り行動はキャンセル（ROD・壁激突・正面衝突・PARRY）。ANCHOR中は無効。</li>
       <li>DASH は衝突優先権を持ち、相手を弾き飛ばして移動を完了する。</li>
@@ -2211,7 +2212,7 @@ function* runTurn(plans){
    ═════════════════════════════════════════════════════════════ */
 function weaponTgt(u,xray){const W=WEAPONS[u.weapon];if(xrTgt(W)&&xray)return 'ray';return W.tgt;}
 /* cells a unit standing at (ox,oy) may select */
-function targetOptions(ox,oy,tgt,range,forSide){
+function targetOptions(ox,oy,tgt,range,forSide,allowOccupied=false){
   const out=[];
   // Fixed terrain blocks fire. A WALL GEN tile is a target and ends a non-piercing ray.
   const attackable=(x,y)=>inB(x,y)&&S.map[y][x]!==1;
@@ -2223,7 +2224,7 @@ function targetOptions(ox,oy,tgt,range,forSide){
       for(const d of DIR8){for(let s=1;s<=Math.min(range,N);s++){const x=ox+d[0]*s,y=oy+d[1]*s;if(!inB(x,y))break;out.push({x,y});}}break;
     case 'throw':for(let y=0;y<N;y++)for(let x=0;x<N;x++){const m=Math.abs(x-ox)+Math.abs(y-oy);if(m>0&&m<=range&&attackable(x,y))out.push({x,y});}break;
     case 'lob':case 'lob3':{const mn=tgt==='lob3'?3:2;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const m=Math.abs(x-ox)+Math.abs(y-oy);if(m>=mn&&m<=range&&attackable(x,y))out.push({x,y});}break;}
-    case 'square':for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=Math.max(Math.abs(x-ox),Math.abs(y-oy));if(c>0&&c<=range&&isFloor(x,y)&&!seenAt(x,y,forSide))out.push({x,y});}break;
+    case 'square':for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=Math.max(Math.abs(x-ox),Math.abs(y-oy));if(c>0&&c<=range&&isFloor(x,y)&&(allowOccupied||!seenAt(x,y,forSide)))out.push({x,y});}break;
     case 'hook':for(const d of DIR8){for(let s=1;s<N;s++){const x=ox+d[0]*s,y=oy+d[1]*s;if(!isFloor(x,y))break;out.push({x,y});if(seenAt(x,y,forSide))break;}}break;
     case 'swap':for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=Math.max(Math.abs(x-ox),Math.abs(y-oy));if(c>0&&c<=range)out.push({x,y});}break;
   }
@@ -2268,10 +2269,11 @@ function previewGeom(kind,key,ox,oy,tx,ty,xray){
 /* ═════════════════════════════════════════════════════════════
    AI (plans secretly with the same tools the player has)
    ═════════════════════════════════════════════════════════════ */
-function bfsFrom(start,blocked,maxD){
+function bfsFrom(start,blocked,maxD,stopAt){
   const dist=[...Array(N)].map(()=>Array(N).fill(-1)),par=[...Array(N)].map(()=>Array(N).fill(null));
   dist[start.y][start.x]=0;const q=[start];const order=[start];
   while(q.length){const c=q.shift();const d=dist[c.y][c.x];if(maxD!=null&&d>=maxD)continue;
+    if(d>0&&stopAt?.(c.x,c.y))continue;
     for(const [dx,dy] of DIR4){const nx=c.x+dx,ny=c.y+dy;if(!isFloor(nx,ny)||dist[ny][nx]>=0)continue;if(blocked&&blocked(nx,ny))continue;dist[ny][nx]=d+1;par[ny][nx]=c;const n={x:nx,y:ny};q.push(n);order.push(n);}}
   return {dist,par,order};
 }
@@ -4282,10 +4284,11 @@ function setHint(){
       const guard=u.frame==='GHOST'&&!active.isD&&active.distance+cost>=2?' · <b>GUARD −'+GHOST_GUARD+'</b>':'';
       const warning=fieldDanger(cell)?' <span class="n op">'+fieldLabel()+'</span>':
         UI.threat&&threatNow().has(cell.x+','+cell.y)?' <span class="n op">危険</span>':'';
-      el.innerHTML='<b>MOVE</b> '+cost+'マス · <span class="n bit">'+cost+' BIT</span>（残り '+left+'）'+guard+warning+(UI.touch?' 再タップで確定':'');
+      const risk=seenAt(cell.x,cell.y,0)?' <b>敵が離れれば移動</b>':'';
+      el.innerHTML='<b>MOVE</b> '+cost+'マス · <span class="n bit">'+cost+' BIT</span>（残り '+left+'）'+risk+guard+warning+(UI.touch?' 再タップで確定':'');
       return;
     }
-    el.innerHTML=(UI.actor==='d'&&decoyMode()?'<b style="color:#c77dff">分身</b> ':'')+'<b>MOVE</b> — 移動先を選択（このターンあと<span class="n cell">'+budget(u,simAct()).mv+'マス</span>）'+(UI.touch?' タップで確認':'');return;}
+    el.innerHTML=(UI.actor==='d'&&decoyMode()?'<b style="color:#c77dff">分身</b> ':'')+'<b>MOVE</b>　あと<span class="n cell">'+budget(u,simAct()).mv+'マス</span>　移動先を選択（敵のマスも可）';return;}
   if(UI.mode==='ult'){const d=ULTS[u.ult];el.innerHTML='<b style="color:#ffd23a">★ '+d.name+'</b> '+(d.tgt==='dir4'?'（縦横の方向を選択）':d.tgt==='any'?'（5×5の中心を選択）':'（移動先を選択）')+' — '+tap;return;}
   if(UI.mode==='atk'){
     const W=WEAPONS[u.weapon],p=UI.sel||UI.hover;
@@ -4295,7 +4298,9 @@ function setHint(){
     }
     el.innerHTML='<b>'+W.name+'</b> '+W.cat+'・'+W.rtag+' · 直撃 <span class="n dmg">'+expectedDmg()+' DMG</span> — '+tap;return;}
   const sk=u.skills[+UI.mode.slice(2)];const d=SKILLS[sk.key];
-  const extra=sk.key==='HOOK'?'（方向を選択）':'';
+  const point=UI.sel||UI.hover;
+  const occupiedBlink=sk.key==='BLINK'&&point&&seenAt(point.x,point.y,0)&&UI.cells.some(c=>c.x===point.x&&c.y===point.y);
+  const extra=sk.key==='HOOK'?'（方向を選択）':occupiedBlink?'　敵が離れれば移動':'';
   el.innerHTML='<b>'+d.name+'</b> '+extra+' — '+tap;
 }
 function refreshAll(){refreshHUD();refreshButtons();renderChips();setHint();layout();}
@@ -4304,8 +4309,8 @@ function refreshAll(){refreshHUD();refreshButtons();renderChips();setHint();layo
    PLANNING INPUT
    ═════════════════════════════════════════════════════════════ */
 function moveCells(ox,oy,apLeft,walls){
-  const occ=enemyCells();
-  const bf=bfsFrom({x:ox,y:oy},(x,y)=>walls.has(y*N+x)||occ.some(c=>c.x===x&&c.y===y),apLeft);
+  // An enemy can be the intended destination. Never auto-route through one.
+  const bf=bfsFrom({x:ox,y:oy},(x,y)=>walls.has(y*N+x),apLeft,(x,y)=>seenAt(x,y,0));
   const out=[];for(const n of bf.order){if(n.x===ox&&n.y===oy)continue;out.push({x:n.x,y:n.y,path:pathDirs(bf.par,n)});}
   return out;
 }
@@ -4334,7 +4339,7 @@ function enterMode(mode){
       UI.plan.push(tagAct({type:'skill',slot,key:sk.key,rx:0,ry:0}));exitMode();afterPlanChange();
       toast(d.name+' を予約'+(d.tgt==='swap'&&S.decoys[1]?'（分身中は移動先不明）':''));return;
     }
-    tgt=d.tgt;range=d.range||N;cells=targetOptions(sim.x,sim.y,tgt,range,0);}
+    tgt=d.tgt;range=d.range||N;cells=targetOptions(sim.x,sim.y,tgt,range,0,sk.key==='BLINK');}
   if(sim.walls.size&&tgt!=='ray'&&mode!=='ult'){
     cells=cells.filter(c=>{
       if(sim.walls.has(c.y*N+c.x)&&mode!=='atk')return false;
@@ -4377,7 +4382,7 @@ function onBoardTap(c,touch){
   }
   if(!Arcade.permit(UI.mode,c))return;
   const ok=UI.cells.some(q=>q.x===c.x&&q.y===c.y);
-  if(!ok){UI.sel=null;setHint();toast('範囲外');return;}
+  if(!ok){UI.sel=null;setHint();toast(UI.mode==='atk'&&seenAt(c.x,c.y,0)?'射程外。移動は MOVE から':'範囲外');return;}
   if(touch&&!(UI.sel&&UI.sel.x===c.x&&UI.sel.y===c.y)){
     UI.sel=c;sound('select');setHint();return;
   }

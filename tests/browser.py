@@ -251,6 +251,52 @@ def supply(page):
     print('Migration, gacha pools, no duplicates, unlocks, direct equip and persistence passed')
 
 
+def predict_move(page):
+    touch=page.evaluate("navigator.maxTouchPoints>0")
+    page.locator('#bStart').click()
+    page.evaluate("""() => {
+        SPEED=25;
+        aiPlan=()=>[{type:'move',dx:1,dy:0}];
+        S.map.forEach(row=>row.fill(0));
+        Object.assign(S.units[1],{x:1,y:6,sx:1,sy:6});
+        syncVisualPositions();refreshAll();
+    }""")
+    def target(x):
+        point=cell(page,x,6)
+        if touch:
+            page.touchscreen.tap(*point)
+            assert page.evaluate("!!UI.sel")
+            if page.evaluate("UI.mode!=='atk'"):
+                assert '敵が離れれば移動' in page.locator('#hint').inner_text()
+            page.touchscreen.tap(*point)
+        else:
+            page.mouse.click(*point)
+    target(1)
+    assert page.evaluate("UI.plan[0]?.type==='attack'")
+    page.locator('#bUndo').click()
+    page.locator('#bMove').click()
+    target(1)
+    assert page.evaluate("UI.plan.length===1 && UI.plan[0].type==='move' && simAct().x===1")
+    if not touch:
+        page.keyboard.press('z')
+        page.keyboard.press('m')
+        page.keyboard.press('ArrowRight')
+        page.keyboard.press('Space')
+        assert page.evaluate("UI.plan.length===1 && UI.plan[0].type==='move'")
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.units[0].x===1 && S.units[1].x===2")
+    page.locator('#bSk0').click()
+    target(2)
+    assert page.evaluate("UI.plan[0]?.key==='BLINK'")
+    page.evaluate("aiPlan=()=>[]")
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===3 && S.phase==='plan' && !UI.busy")
+    assert page.evaluate("S.units[0].x===1 && S.units[1].x===2 && S.stats[0].taken===0")
+    page.close()
+    print('Direct attack, predictive MOVE and blocked BLINK passed', 'touch' if touch else 'mouse and keyboard')
+
+
 def walls(page):
     page.locator('#cStarters button').nth(3).click()
     page.locator('[data-tab="1"]').click()
@@ -468,6 +514,8 @@ if __name__ == '__main__':
             if hangar: page.locator('#freeBtn').click()
             return page
 
+        predict_move(load(browser.new_context()))
+        predict_move(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
         supply(load(browser.new_context(),False))
         campaign_fields(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True),False))
         walls(load(browser.new_context()))
