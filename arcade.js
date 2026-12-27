@@ -2,6 +2,7 @@
 // Noncompetitive progression stays outside the deterministic battle engine.
 const Arcade=(()=>{
   const icons={
+    team:'M2 5l4-2 4 2v5l-4 2-4-2zM14 5l4-2 4 2v5l-4 2-4-2zM1 21v-4l5-2 5 2v4m2 0v-4l5-2 5 2v4',
     mission:'M5 22V3m0 1 7-2 7 3v10l-7-3-7 2M3 22h4',
     duel:'M3 2l5 2 12 14-2 2L4 8zM14 20l6-6M19 19l3 3M14 8l4-5 4-1-1 4-5 5M4 14l6 6M8 15l-6 7',
     network:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20',
@@ -125,7 +126,7 @@ const Arcade=(()=>{
     portrait('pilotPic',CFG.frame,toneOfFrame(CFG.frame));
   }
   function screen(name){
-    for(const id of ['setup','home','missions'])$(id).hidden=id!==name;
+    for(const id of ['setup','home','missions','teams'])$(id).hidden=id!==name;
     if(name==='setup')$('setup').style.display='block';
     if(name!=='game'){
       UI.screen=name;
@@ -145,7 +146,8 @@ const Arcade=(()=>{
     refreshSetup();showTab(0);
   }
   function activate(i){
-    homeIndex=(i+4)%4;
+    const count=$('playMenu').children.length;
+    homeIndex=(i+count)%count;
     Array.from($('playMenu').children).forEach((b,j)=>b.classList.toggle('lit',j===homeIndex));
   }
   function transmission(i){
@@ -352,17 +354,19 @@ const Arcade=(()=>{
     if(f===CFG.frame)CFG.tone=tone;
   }
   let reward=null,recorded=null;
-  function record(kind){
+  function record(kind,controlled=[0]){
     if(!S||UI.replay||recorded===S||S.disconnected)return;
     recorded=S;
     const p=progress();
     if(training()){
       p.trained=p.trained||kind==='win';store('career',p);return;
     }
-    const u=S.units[0],f=getKit(u.frame),won=kind==='win';
+    const u=S.units[controlled[0]],f=getKit(u.frame),won=kind==='win';
     const m=activeStage(),before=level(p);
     const previous=achievements(p);
-    p[kind]++;p.kits[f]++;p.damage+=S.stats[0].dealt;
+    p[kind]++;
+    for(const frame of new Set(controlled.map(i=>getKit(S.units[i].frame))))p.kits[frame]++;
+    for(const i of controlled)p.damage+=S.stats[i].dealt;
     p.streak=won?p.streak+1:0;p.best=Math.max(p.streak,p.best);
     let bits=0,extra=0;
     if(m&&won){
@@ -377,6 +381,7 @@ const Arcade=(()=>{
     const loot=collect(f);
     const unlocked=achievements(p).filter(([, ,value,goal],i)=>previous[i][2]<goal&&value>=goal);
     reward={xp,tickets,bits,extra,levelUp:before<level(p),loot,unlocked};
+    return reward;
   }
   function result(kind){
     const recap=$('arcResult'),drop=$('rDrop'),again=$('bRematch'),back=$('bLoadout');
@@ -561,6 +566,7 @@ const Arcade=(()=>{
     drawHarbor($('harbor'));
     $('missionBtn').onclick=()=>campaign();
     $('freeBtn').onclick=()=>hangar();
+    $('teamBtn').onclick=()=>{screen('teams');Team.open(home);};
     $('versusBtn').onclick=()=>{hangar();$('bOnline').click();};
     $('lessonBtn').onclick=beginTraining;
     $('rulesBtn').onclick=()=>$('bHow').click();

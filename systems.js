@@ -174,7 +174,7 @@ const ECHO_SKILLS={
   LOCKON:moduleDef('妨害',1,4,'照準','このターン、相手本体に次に命中する直撃のダメージ+12。回避されても印は残る','xray',
     (u,o)=>cheb(u,o)<=WEAPONS[u.weapon].range+1,(u,o)=>{o.lockedTurn=S.turn;}),
   BRAND:moduleDef('妨害',2,5,'刻印','相手本体の現在地を刻印。ターン終了時に同じマスにいれば22ダメージ','silence',
-    (u,o)=>o.fort||o.mv<=4,(u,o)=>{o.brand={x:o.x,y:o.y};ev('status',{side:o.side,text:'BRAND'});}),
+    (u,o)=>o.fort||o.mv<=4,(u,o)=>{o.brand={x:o.x,y:o.y,owner:u.side};ev('status',{side:o.side,text:'BRAND'});}),
   FLARE:moduleDef('設置',2,4,'火輪','隣接する空間8マスを次ターン終了まで炎上させる。自分の炎は無傷','charge',
     (u,o)=>cheb(u,o)<=2,u=>{
       const cells=ring8(u.x,u.y).filter(c=>isFloor(c.x,c.y));
@@ -236,7 +236,7 @@ const EXTRA_SKILLS={
       if(d.clears.includes(WALL_TAG)){
         for(const c of hostOrder(box25(u.x,u.y)))if(wallDamage(c.x,c.y,WALL_HP))n++;
       }
-      if(S.attributes&&cheb(u,o)<=2)n+=dispel(o,d);
+      if(S.attributes)for(const t of S.units)if(t.alive&&hostile(t.side,u.side)&&cheb(u,t)<=2)n+=dispel(t,d);
       if(n)healUnit(u.owner||u,8*n,'MELT');
     }),
   VENT:moduleDef('回復',1,4,'冷却','周囲1マスの炎と煙を消し、HPを12回復','repair',
@@ -258,7 +258,7 @@ function pulseCells(u,key,r){
 function localPulse(u,r,amt,key){
   const cells=pulseCells(u,key,r);
   ev('flux',{cells,style:'blast',color:key==='CHIME'?'#ffaaff':'#36eaff'});
-  for(const t of actors().filter(t=>t.side!==u.side&&(r===1?cheb(t,u)<=1:onTile(cells,t)))){
+  for(const t of actors().filter(t=>hostile(t.side,u.side)&&(r===1?cheb(t,u)<=1:onTile(cells,t)))){
     const src={side:u.side,atk:true,effect:SKILLS[key]};
     dealDamage(t,amt,src);
     if(!t.alive||src.evaded)continue;

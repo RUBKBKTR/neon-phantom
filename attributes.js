@@ -182,8 +182,7 @@ function clearArea(u,def,radius){
   for(const [field,origin] of Object.entries(FIELD_TYPES)){
     S[field]=S[field].filter(obj=>cheb(u,obj)>radius||!matchesTrait(effectOf(obj,origin),def.clears));
   }
-  const twin=S.decoys[1-u.side];
-  if(twin&&cheb(u,twin)<=radius&&matchesTrait(effectOf(twin,'PHANTOM_MIRAGE'),def.clears))killDecoy(twin,def.name);
+  for(const twin of S.decoys)if(twin&&hostile(twin.side,u.side)&&cheb(u,twin)<=radius&&matchesTrait(effectOf(twin,'PHANTOM_MIRAGE'),def.clears))killDecoy(twin,def.name);
 }
 function wallPower(w,power){
   const mult=w.versus?.[WALL_TAG];

@@ -842,6 +842,7 @@ header.title{position:relative}
 </style>
 <link rel="stylesheet" href="arcade.css">
 <link rel="stylesheet" href="battle.css">
+<link rel="stylesheet" href="team.css">
 </head>
 <body>
 <div id="bgfx"></div>
@@ -864,6 +865,7 @@ header.title{position:relative}
       <nav id="playMenu" aria-label="ゲームモード">
         <button id="missionBtn" class="lit"><i data-symbol="mission"></i><b>キャンペーン</b><small>CAMPAIGN</small><i data-symbol="arrows"></i></button>
         <button id="freeBtn"><i data-symbol="duel"></i><b>フリーバトル</b><small>FREE BATTLE</small><i data-symbol="arrows"></i></button>
+        <button id="teamBtn"><i data-symbol="team"></i><b>チーム戦</b><small>TEAM　2 vs 2</small><i data-symbol="arrows"></i></button>
         <button id="versusBtn"><i data-symbol="network"></i><b>オンライン対戦</b><small>ONLINE</small><i data-symbol="arrows"></i></button>
         <button id="lessonBtn"><i data-symbol="target"></i><b>操作訓練</b><small>TRAINING</small><i data-symbol="arrows"></i></button>
       </nav>
@@ -874,6 +876,7 @@ header.title{position:relative}
     </footer>
   </div>
 </main>
+<section id="teams" class="screen" hidden aria-label="チーム戦"></section>
 <section id="missions" class="screen" hidden aria-labelledby="campaignTitle">
   <div class="opCenter">
     <header class="pageTop"><button class="backBtn" id="missionBack" data-symbol="left" aria-label="タイトルに戻る"></button>
@@ -1350,6 +1353,8 @@ header.title{position:relative}
 <script src="systems.js"></script>
 <script src="arcade.js"></script>
 <script src="presentation.js"></script>
+<script src="team-room.js"></script>
+<script src="team.js"></script>
 <script>
 'use strict';
 /* ═════════════════════════════════════════════════════════════
@@ -1581,6 +1586,20 @@ function newMatch(seed,cfg0,cfg1,opt){
   S={seed,version,classic,zone:opt.zone||0,awake:false,attributes:!opt.legacy&&version>=11,modern:!opt.legacy&&version>=10,effects:classic?V8_EFFECTS:version<12?V11_EFFECTS:EFFECTS,legacy:!!opt.legacy||opt.replayVersion===7,rs:(seed^0x9E3779B9)>>>0,map,wallHp:{},turn:1,step:0,phase:'plan',over:false,hostSide:opt.mirror?1:0,
      units:[makeUnit(0,cfg0,spawns[0],classic),makeUnit(1,cfg1,spawns[1],classic)],
      spikes:[],shells:[],mortars:[],burns:[],mines:[],orbitals:[],smokes:[],decoys:[null,null],stats:[{dealt:0,taken:0},{dealt:0,taken:0}]};
+  if(opt.squad){
+    // Two pairs of rotationally symmetric spawn lanes. Each pair is connected
+    // through the original corner spawn, even on a dense maze.
+    S.squads=true;
+    const starts=[[0,5],[6,1],[1,6],[5,0]];
+    S.units=opt.squad.map((cfg,i)=>{
+      const [x,y]=starts[i];S.map[y][x]=0;
+      const u=makeUnit(i,cfg,starts[i],false);
+      u.facing=i%2?3:7;
+      return u;
+    });
+    S.decoys=S.units.map(()=>null);
+    S.stats=S.units.map(()=>({dealt:0,taken:0}));
+  }
   const hp=SECTORS[S.zone-1]?.hp;
   if(hp)S.units[1].maxHp=S.units[1].hp=hp;
   startTurn();
@@ -1600,7 +1619,14 @@ function unitAt(x,y,exceptSide){
 let CUR=null;   // the actor whose action is resolving (lets the presenter tell a decoy's events apart)
 const tk=t=>t&&t.isDecoy?{dk:true}:{};
 function actors(){const o=[];for(const u of S.units)if(u&&u.alive)o.push(u);if(S.decoys)for(const d of S.decoys)if(d&&d.alive)o.push(d);return o;}
-function hitAt(x,y,ex){return unitAt(x,y,ex);}
+// In squads the slot still identifies one pilot (and its MIRAGE). Even slots
+// form Alpha, odd slots Bravo. Occupancy and attack targeting are distinct.
+function allied(a,b){return a===b||!!(S?.squads&&a>=0&&b>=0&&a%2===b%2);}
+function hostile(a,b){return a!=null&&b!=null&&a>=0&&b>=0&&!allied(a,b);}
+function hitAt(x,y,ex){
+  const t=unitAt(x,y,ex);
+  return t&&allied(t.side,ex)?null:t;
+}
 function seenAt(x,y,side){return unitAt(x,y,side);}
 function makeDecoy(u,source='PHANTOM_MIRAGE'){return {source,isDecoy:true,owner:u,side:u.side,name:u.name,frame:u.frame,weapon:u.weapon,skills:u.skills,revealed:u.revealed,x:u.x,y:u.y,sx:u.x,sy:u.y,hp:u.hp,maxHp:u.maxHp,mv:u.mv,
   facing:u.facing,alive:true,moveDist:0,shield:false,stunned:false,xray:false,reflect:false,anchor:false,overclock:false,backstep:false,parryUntil:-1,fort:false,canceled:false,
@@ -1610,7 +1636,12 @@ function killDecoy(t,why){
   t.alive=false;if(S.decoys[t.side]===t)S.decoys[t.side]=null;
   ev('decoyDown',{side:t.side,x:t.x,y:t.y,why,dk:true});ev('delay',{ms:420});
 }
-function otherOf(u){return S.units[1-u.side];}
+function otherOf(u,preferred){
+  if(!S.squads)return S.units[1-u.side];
+  const targets=S.units.filter(t=>hostile(t.side,u.side));
+  return targets.find(t=>t.alive&&t.side===preferred)||
+    targets.filter(t=>t.alive).sort((a,b)=>cheb(u,a)-cheb(u,b)||a.hp-b.hp)[0]||targets[0];
+}
 function arcCells(x,y,k,arc){const out=[];for(let j=-arc;j<=arc;j++){const d=DIR8[(k+j+8)%8];const cx=x+d[0],cy=y+d[1];if(inB(cx,cy))out.push({x:cx,y:cy});}return out;}
 function ring8(x,y){const o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if((dx||dy)&&inB(x+dx,y+dy))o.push({x:x+dx,y:y+dy});}return o;}
 function box25(x,y){const o=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(inB(x+dx,y+dy))o.push({x:x+dx,y:y+dy});}return o;}
@@ -1632,6 +1663,7 @@ function afterHit(t,sSide,dealt){
 function dealDamage(t,amt,src){
   if(!t||!t.alive||amt<=0)return 0;
   const sSide=src&&src.side!=null?src.side:null;
+  if(S.squads&&sSide!=null&&allied(t.side,sSide))return 0;
   if(src?.atk)src.evaded=false;
   if(t.iron&&sSide!=null&&sSide!==t.side&&!(src&&src.refl)){
     const reflected=S.classic?amt:Math.round(amt/2);
@@ -1667,13 +1699,13 @@ function dealDamage(t,amt,src){
       if(amt<=0||!t.alive)return 0;
     }
   }
-  if(S.zone&&src?.atk&&sSide===1-t.side){
+  if(S.zone&&src?.atk&&hostile(sSide,t.side)){
     if(S.zone===3&&t.side===1&&nearWall(t.x,t.y)){
       ev('block',{side:1,amount:Math.min(6,amt)});amt=Math.max(0,amt-6);if(!amt)return 0;
     }
     if(S.zone===6&&S.awake)amt+=8;
   }
-  if(t.lockedTurn===S.turn&&src?.atk&&sSide===1-t.side){
+  if(t.lockedTurn===S.turn&&src?.atk&&hostile(sSide,t.side)){
     amt+=12;t.lockedTurn=0;ev('status',{side:t.side,text:'LOCKON +12'});
   }
   for(const d of FILTERS){
@@ -1692,15 +1724,15 @@ function dealDamage(t,amt,src){
   if(t.shield){t.shield=false;const ab=Math.min(amt,S.version>=12?SKILLS.SHIELD.guard:35);ev('block',{side:t.side,amount:ab,...tk(t)});amt-=ab;if(amt<=0)return 0;ev('delay',{ms:120});}
   if(t.anchor)amt=Math.max(1,Math.round(amt*.75));
   if(t.isDecoy){killDecoy(t,'hit');return 0;}
-  if(!S.classic&&t.frame==='GHOST'&&t.moveDist>=2&&!t.guardUsed&&src?.atk&&sSide===1-t.side){
+  if(!S.classic&&t.frame==='GHOST'&&t.moveDist>=2&&!t.guardUsed&&src?.atk&&hostile(sSide,t.side)){
     const absorbed=Math.min(amt,GHOST_GUARD);
     t.guardUsed=true;amt-=absorbed;
     ev('momentumGuard',{side:t.side,amount:absorbed});
     if(!amt)return 0;
   }
   t.feint=false;
-  if(t.capacitor&&sSide===1-t.side){t.capacitor=false;nextBits(t,3,'CAPACITOR');}
-  if(t.thorns&&src?.atk&&sSide===1-t.side)dealDamage(S.units[sSide],9,{side:t.side,refl:true});
+  if(t.capacitor&&hostile(sSide,t.side)){t.capacitor=false;nextBits(t,3,'CAPACITOR');}
+  if(t.thorns&&src?.atk&&hostile(sSide,t.side))dealDamage(S.units[sSide],9,{side:t.side,refl:true});
   if(t.frame==='HEAVY'&&!t.gutsUsed&&(S.classic||t.hp>=S.effects.guts)&&t.hp<=amt){
     const dealt=Math.max(0,t.hp-1);t.hp=1;t.gutsUsed=true;
     ev('damage',{side:t.side,amount:dealt,hp:t.hp,src:sSide});ev('guts',{side:t.side});
@@ -1712,7 +1744,10 @@ function dealDamage(t,amt,src){
   t.hp=Math.max(0,t.hp-amt);
   if(sSide!=null&&sSide!==t.side)S.stats[sSide].dealt+=dealt;S.stats[t.side].taken+=dealt;
   ev('damage',{side:t.side,amount:amt,hp:t.hp,src:sSide});
-  if(t.hp<=0){t.alive=false;ev('down',{side:t.side});}
+  if(t.hp<=0){
+    t.alive=false;ev('down',{side:t.side});
+    if(S.squads&&S.decoys[t.side])killDecoy(S.decoys[t.side],'down');
+  }
   else afterHit(t,sSide,dealt);
   return dealt;
 }
@@ -1737,12 +1772,12 @@ function stunUnit(t){
 /* entering a hazard (by any means): enemy mine · enemy fire 8 · VOID area */
 function onEnter(u){
   if(!u||!u.alive)return;
-  const mi=S.mines.findIndex(m=>m.owner!==u.side&&m.x===u.x&&m.y===u.y);
+  const mi=S.mines.findIndex(m=>!allied(m.owner,u.side)&&m.x===u.x&&m.y===u.y);
   if(mi>=0){const m=S.mines[mi];S.mines.splice(mi,1);ev('delay',{ms:120});ev('mineBoom',{x:m.x,y:m.y,owner:m.owner,side:u.side});dealDamage(u,S.effects.mine,{side:m.owner,effect:effectOf(m,'MINE')});if(!u.alive)return;}
-  const bn=S.burns.find(b=>b.owner!==u.side&&b.x===u.x&&b.y===u.y);
+  const bn=S.burns.find(b=>!allied(b.owner,u.side)&&b.x===u.x&&b.y===u.y);
   if(bn){ev('delay',{ms:100});ev('burnHit',{x:u.x,y:u.y,side:u.side});dealDamage(u,8,{side:bn.owner,effect:effectOf(bn,'INFERNO')});if(!u.alive)return;}
   for(const sp of S.spikes){
-    if(sp.state==='zone'&&Math.abs(sp.x-u.x)<=1&&Math.abs(sp.y-u.y)<=1){
+    if((!S.squads||!allied(sp.owner,u.side))&&sp.state==='zone'&&Math.abs(sp.x-u.x)<=1&&Math.abs(sp.y-u.y)<=1){
       ev('delay',{ms:160});ev('zoneHit',{x:u.x,y:u.y,side:u.side});
       dealDamage(u,S.effects.tick,{side:sp.owner,effect:effectOf(sp,'VOID_SPIKE')});
       if(!u.alive)return;
@@ -1789,15 +1824,15 @@ function phaseMove(ents){
     if(u.lockMv>=S.turn){ev('fail',{side:u.side,text:'MOVE LOCKED',...tk(u)});continue;}
     const d={x:u.x+a.dx,y:u.y+a.dy};u.facing=dirIndex(a.dx,a.dy);it.push({u,d,valid:isFloor(d.x,d.y)});}
   // head-on: two rivals stepping into the same cell or through each other
-  const clashed=new Set();
-  for(let i=0;i<it.length;i++)for(let j=i+1;j<it.length;j++){const A=it[i],B=it[j];if(A.u.side===B.u.side||!A.valid||!B.valid)continue;
+  const clashed=new Map();
+  for(let i=0;i<it.length;i++)for(let j=i+1;j<it.length;j++){const A=it[i],B=it[j];if(allied(A.u.side,B.u.side)||!A.valid||!B.valid)continue;
     const same=A.d.x===B.d.x&&A.d.y===B.d.y,cross=A.d.x===B.u.x&&A.d.y===B.u.y&&B.d.x===A.u.x&&B.d.y===A.u.y;
-    if(same||cross){clashed.add(A);clashed.add(B);ev('clash',{x:same?A.d.x:(A.u.x+B.u.x)/2,y:same?A.d.y:(A.u.y+B.u.y)/2});}}
+    if(same||cross){clashed.set(A,B.u.side);clashed.set(B,A.u.side);ev('clash',{x:same?A.d.x:(A.u.x+B.u.x)/2,y:same?A.d.y:(A.u.y+B.u.y)/2});}}
   if(clashed.size){
-    for(const q of clashed)ev('bump',{side:q.u.side,k:q.u.facing,reason:'clash',...tk(q.u)});
+    for(const q of clashed.keys())ev('bump',{side:q.u.side,k:q.u.facing,reason:'clash',...tk(q.u)});
     ev('delay',{ms:120});
-    for(const q of clashed)dealDamage(q.u,10,{side:1-q.u.side});
-    for(const q of clashed)stunUnit(q.u);
+    for(const [q,source] of clashed)dealDamage(q.u,10,{side:source});
+    for(const q of clashed.keys())stunUnit(q.u);
   }
   for(const q of it)if(!q.valid)ev('bump',{side:q.u.side,k:q.u.facing,reason:'wall',...tk(q.u)});
   // blocked: the cell is held by someone who stays put, or an ally aims at the same cell
@@ -1899,6 +1934,7 @@ function doAttack(u,a){
         const nx=sx+dx*s,ny=sy+dy*s;
         if(!isFloor(nx,ny)){if(S.modern)strikeWall(nx,ny,dmg);break;}
         const t=hitAt(nx,ny,u.side);
+        if(S.squads&&!t&&unitAt(nx,ny,u.side))break;
         if(t){
           if(target)break;
           target=t;hitStep=s;
@@ -2011,13 +2047,13 @@ function endOfSteps(){
     for(const c of hostOrder(cells)){const t=hitAt(c.x,c.y,-1);const center=c.x===m.x&&c.y===m.y;if(t)dealDamage(t,center?m.dmg:m.ring,{side:m.owner,wpn:true,effect:effectOf(m,'ARC_MORTAR')});wallDamage(c.x,c.y,center?m.dmg:m.ring);}
   }
   S.mortars=[];
-  for(const u of [...hostOrder(S.units),...hostOrder(S.decoys)].filter(q=>q?.alive)){const b=S.burns.find(b=>b.owner!==u.side&&b.x===u.x&&b.y===u.y);if(b){any=true;ev('burnHit',{x:u.x,y:u.y,side:u.side,...tk(u)});dealDamage(u,8,{side:b.owner,effect:effectOf(b,'INFERNO')});}}
+  for(const u of [...hostOrder(S.units),...hostOrder(S.decoys)].filter(q=>q?.alive)){const b=S.burns.find(b=>!allied(b.owner,u.side)&&b.x===u.x&&b.y===u.y);if(b){any=true;ev('burnHit',{x:u.x,y:u.y,side:u.side,...tk(u)});dealDamage(u,8,{side:b.owner,effect:effectOf(b,'INFERNO')});}}
   if(ultEndOfSteps())any=true;
   for(const u of hostOrder(S.units)){
     if(!u.alive||!u.brand)continue;
     any=true;
     ev('flux',{cells:[u.brand],style:'blast',color:'#ff508d'});
-    if(u.x===u.brand.x&&u.y===u.brand.y)dealDamage(u,22,{side:1-u.side,effect:SKILLS.BRAND});
+    if(u.x===u.brand.x&&u.y===u.brand.y)dealDamage(u,22,{side:u.brand.owner??(1-u.side),effect:SKILLS.BRAND});
     else ev('status',{side:u.side,text:'DODGE'});
     u.brand=null;
   }
@@ -2047,7 +2083,7 @@ function doSkill(u,a){
     nextBits(u,1,'QUICK LOAD');
   }
   sk.cd=def.cd;sk.usedTurn=S.turn;reveal(u,a.key);
-  const o=otherOf(u);
+  const o=otherOf(u,a.target);
   ev('action',{side:u.side,name:def.name,color:'#2dffa8',skill:true});
   if(def.run){
     const caster=def.local?u:u.owner||u,target=def.cat==='妨害'&&!def.local?o:caster;
@@ -2075,7 +2111,8 @@ function doSkill(u,a){
       ev('fx',{type:'chain',x:u.x,y:u.y,k,path,hit:!!hitU,color:'#2dffa8'});
       if(hitU){
         const fx=u.x+dx,fy=u.y+dy;
-        if(blocksEffect(hitU,'強制移動'))ev('status',{side:hitU.side,text:'ANCHORED'});
+        if(S.squads&&unitAt(fx,fy,u.side)&&unitAt(fx,fy,u.side)!==hitU)ev('fail',{side:u.side,text:'BLOCKED'});
+        else if(blocksEffect(hitU,'強制移動'))ev('status',{side:hitU.side,text:'ANCHORED'});
         else if(hitU.x===fx&&hitU.y===fy)ev('status',{side:hitU.side,text:'ALREADY CLOSE'});
         else{const from={x:hitU.x,y:hitU.y};hitU.x=fx;hitU.y=fy;ev('knock',{side:hitU.side,from,to:{x:fx,y:fy},hook:true,...tk(hitU)});onEnter(hitU);}
       }else ev('miss',{side:u.side});
@@ -2121,12 +2158,12 @@ function doSkill(u,a){
 /* ── ultimates ── */
 function doUlt(u,a){
   if(!u||!a||u.ultUsed||a.key!==u.ult)return;
-  const o=otherOf(u),key=a.key;
+  const o=otherOf(u,a.target),key=a.key;
   u.ultUsed=true;u.gauge=0;reveal(u,'ULT');
   if(key==='SYSTEM_HACK'){ev('hackLog',{side:u.side});return;}   // its effect happened before resolution
   ev('ult',{side:u.side,key});
   switch(key){
-    case 'COUNTER_RUSH':u.counter={taken:0};break;
+    case 'COUNTER_RUSH':u.counter={taken:0,target:o.side};break;
     case 'OVERDRIVE':u.odNext=true;break;        // the extra BIT was granted while planning
     case 'IRON_WALL':u.iron=true;break;
     case 'GIGA_CANNON':{
@@ -2165,7 +2202,7 @@ function ultEndOfSteps(){
     else ev('hauntDodge',{side:u.side});
   }
   for(const u of hostOrder(S.units)){
-    if(!u.counter)continue;any=true;const o=otherOf(u),c=u.counter;u.counter=null;
+    if(!u.counter)continue;any=true;const o=otherOf(u,u.counter.target),c=u.counter;u.counter=null;
     if(!u.alive||!o.alive)continue;
     if(c.taken>0){const d=Math.round(c.taken*S.effects.counter);ev('counterHit',{side:u.side,to:o.side,amount:d});ev('delay',{ms:260});dealDamage(o,d,{side:u.side});}
     else ev('fail',{side:u.side,text:'COUNTER — NO HIT'});
@@ -2286,6 +2323,9 @@ function sanitizePlan(side,plan){
     else if(a.type==='unfort'){if(!A.fort||A.ap<1)ok=false;else{A.ap-=1;A.fort=false;out.push(tag({type:'unfort'}));}}
     else ok=false;
     if(!ok)A.stop=true;
+    else if(S.squads&&(a.type==='skill'||a.type==='ult')&&Number.isInteger(a.target)&&S.units[a.target]?.alive&&hostile(a.target,side)){
+      out[out.length-1].target=a.target;
+    }
   }
   return out;
 }
@@ -2306,21 +2346,26 @@ function stateHash(){
   let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);
 }
 function hostOrder(items){return S.hostSide&&!S.legacy?items.slice().reverse():items;}
-function matchOver(){return !S.units[0].alive||!S.units[1].alive;}
+function matchOver(){
+  if(!S.squads)return !S.units[0].alive||!S.units[1].alive;
+  return [0,1].some(team=>!S.units.some(u=>u.alive&&u.side%2===team));
+}
 function* runTurn(plans){
   S.phase='exec';
   // body actions run by step index; a decoy's actions run one per step once it exists
-  const bp=[[],[]],dq=[[],[]];
+  const bp=S.units.map(()=>[]),dq=S.units.map(()=>[]);
   plans.forEach((p,s)=>{for(const a of p){if(a&&a.d)dq[s].push(a);else bp[s].push(a);}});
-  const len=Math.max(bp[0].length,bp[1].length);
+  const len=Math.max(...bp.map(p=>p.length));
   const fin=()=>{CUR=null;S.over=true;S.phase='over';};
   const dReady=(s,i)=>{const d=S.decoys[s];return d&&d.alive&&(d.bornTurn<S.turn||d.born<i);};
-  const dBusy=i=>[0,1].some(s=>dq[s].length&&S.decoys[s]&&S.decoys[s].alive);
+  const dBusy=()=>dq.some((p,s)=>p.length&&S.decoys[s]?.alive&&S.units[s].alive);
   for(let i=0;i<len||(dBusy(i)&&i<len+16);i++){
     S.step=i;yield {k:'step',i};
-    const h=S.hostSide|0,hostFirst=[h,1-h],order=i%2===0?hostFirst:[1-h,h];
+    const h=S.hostSide|0,hostFirst=S.squads?[0,1,2,3]:[h,1-h];
+    // Rotate priority between teams and pilots on contested actions.
+    const order=S.squads?hostFirst.map(s=>(s+i+S.turn-1)%4):i%2===0?hostFirst:[1-h,h];
     const list=[];
-    for(const s of hostFirst){
+    for(const s of S.squads?order:hostFirst){
       const u=S.units[s],a=bp[s][i]||null;
       if(a&&u.alive){if(u.stunned){if(!u.canceled){u.canceled=true;ev('cancel',{side:s});}}else list.push({s,u,a});}
       if(dq[s].length&&dReady(s,i)){const d=S.decoys[s],a2=dq[s].shift();
@@ -2470,7 +2515,7 @@ function aiGuessOp(me,op,frac){
 }
 function aiFindAttack(me,op,start,ap,xray,mvLeft){
   const W=WEAPONS[me.weapon];const maxMoves=Math.min(ap-W.ap,mvLeft==null?N*N:mvLeft);if(maxMoves<0)return null;
-  const bf=bfsFrom(start,(x,y)=>x===op.x&&y===op.y,maxMoves);
+  const bf=bfsFrom(start,(x,y)=>x===op.x&&y===op.y||S.squads&&unitAt(x,y,me.side),maxMoves);
   let best=null;
   const frac={mortar:1,spike:1,howitzer:.4}[W.kind];
   const tgtOp=!op.known&&frac!=null&&Math.random()<.75?aiGuessOp(me,op,frac):op;
@@ -2493,9 +2538,9 @@ function aiFindAttack(me,op,start,ap,xray,mvLeft){
 /* what this side believes about the rival: a MIRAGE hides the real body among decoys,
    a SYSTEM HACK reveals where the rival will end up */
 function aiView(side,opt){
-  const real=S.units[1-side];let pos=null;
+  const real=otherOf(S.units[side],opt?.target);let pos=null;
   if(opt&&opt.opPos)pos=opt.opPos;
-  else{const dc=S.decoys&&S.decoys[1-side];if(dc&&dc.alive&&Math.random()<.5)pos={x:dc.x,y:dc.y};}   // can't tell the twins apart: guess
+  else{const dc=S.decoys&&S.decoys[real.side];if(dc&&dc.alive&&Math.random()<.5)pos={x:dc.x,y:dc.y};}   // can't tell the twins apart: guess
   if(!pos)return real;
   pos={x:clamp(pos.x,0,N-1),y:clamp(pos.y,0,N-1)};
   const v=Object.assign({},real,{x:pos.x,y:pos.y,known:!!opt?.opPos});return v;
@@ -2598,7 +2643,7 @@ function aiPlanCore(side,opt){
   const d0=cheb(pos,op),lvl=opt.level||'NORMAL';
   const ranged=W.range>=3&&W.kind!=='dash';
   const blasts=[];
-  const stepRisk=(x,y)=>S.burns.some(b=>b.owner!==side&&b.x===x&&b.y===y)||
+  const stepRisk=(x,y)=>S.burns.some(b=>!allied(b.owner,side)&&b.x===x&&b.y===y)||
     S.spikes.some(sp=>sp.state==='zone'&&cheb(sp,{x,y})<=1);
   const danger=p=>fieldDanger(p)||S.orbitals.some(ob=>ob.land===S.turn&&cheb(p,ob)<=2)||
     blasts.some(b=>cheb(p,b)<=1)||(me.haunt&&cheb(p,me)<=1);
@@ -2642,7 +2687,7 @@ function aiPlanCore(side,opt){
   if(has('SMOKE')&&d0<=5&&!inSmoke(me)&&(W.kind==='mortar'||W.kind==='spike'||ap<W.ap||me.hp<op.hp*.55)&&R()<.6){const k=dirIndex(op.x-pos.x,op.y-pos.y),[sx,sy]=DIR8[k];if(inB(pos.x+sx,pos.y+sy))use('SMOKE',sx,sy);}
   if(has('OVERCLOCK')&&ap-1>=W.ap&&aiFindAttack(me,op,pos,ap-1,false,mvl)&&R()<.8)use('OVERCLOCK');
   let attacks=0;
-  const realOp=S.units[1-side];
+  const realOp=otherOf(me,opt.target);
   const fearIron=!opt.knownOp&&realOp.frame==='HEAVY'&&!realOp.ultUsed&&realOp.gauge>=GAUGE_MAX&&!realOp.revealed.includes('ULT')&&d0<=4&&R()<.45;
   if(me.haunt&&mvl>=2&&ap>=2&&R()<.75){
     const bf=bfsFrom(pos,(x,y)=>x===op.x&&y===op.y,Math.min(mvl,ap));let goal=null,gs=-99;
@@ -3262,10 +3307,10 @@ function zigzag(g,x0,y0,x1,y1,jit,seg){g.beginPath();g.moveTo(x0,y0);for(let i=1
 
 /* ── static arena (cached; rebuilt when size or walls change) ── */
 function mapKey(){let k=BW.toFixed(1)+'|';for(const r of S.map)k+=r.join('');return k;}
-function buildBackground(){
+function buildBackground(width=board.width){
   if(!bgCanvas)bgCanvas=document.createElement('canvas');
-  bgCanvas.width=board.width;bgCanvas.height=board.width;
-  const g=bgCanvas.getContext('2d');g.setTransform(board.width/BW,0,0,board.width/BW,0,0);
+  bgCanvas.width=width;bgCanvas.height=width;
+  const g=bgCanvas.getContext('2d');g.setTransform(width/BW,0,0,width/BW,0,0);
   const base=g.createLinearGradient(0,0,BW,BW);base.addColorStop(0,'#0a1024');base.addColorStop(1,'#04060f');g.fillStyle=base;g.fillRect(0,0,BW,BW);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const px=x*C,py=y*C,alt=(x+y)&1;
@@ -3369,7 +3414,7 @@ function drawSpikes(g,t){
       poly(g,[0,-C*.3,C*.1,0,0,0]);g.fillStyle='rgba(255,255,255,.7)';g.fill();
       g.strokeStyle='#2a0a44';g.lineWidth=1.2;poly(g,[0,-C*.3,C*.1,0,0,C*.16,-C*.1,0]);g.stroke();g.restore();
       flare(g,cx,cy-C*.05,C*(.15+.08*pul),'#b04dff',.6,t*.002);
-      g.fillStyle=TEAM[sp.owner];g.font='700 '+Math.round(C*.16)+'px Orbitron,DotGothic16';g.textAlign='left';g.textBaseline='top';g.fillText('ARMED',r.x+4,r.y+4);
+      g.fillStyle=TEAM[sp.owner%2];g.font='700 '+Math.round(C*.16)+'px Orbitron,DotGothic16';g.textAlign='left';g.textBaseline='top';g.fillText('ARMED',r.x+4,r.y+4);
     }else{
       g.save();g.beginPath();g.rect(r.x,r.y,r.w,r.h);g.clip();
       const rg=g.createRadialGradient(cx,cy,0,cx,cy,C*1.6);rg.addColorStop(0,'rgba(20,0,40,.75)');rg.addColorStop(.5,hexA('#5a14b0',.35+.06*Math.sin(t*.006)));rg.addColorStop(1,hexA('#b04dff',.18));
@@ -3397,7 +3442,7 @@ function drawSpikes(g,t){
     const q0=c.cells[0];g.fillStyle=col;g.font='900 '+Math.round(C*.14)+'px Orbitron,DotGothic16';g.textAlign='left';g.textBaseline='top';g.fillText('SHELL',q0.x*C+4,q0.y*C+4);
   }
 }
-function drawHazards(g,t){
+function drawHazards(g,t,viewer=0){
   for(const u of S.units)if(u.brand){
     g.save();g.translate(cxOf(u.brand.x),cxOf(u.brand.y));g.scale(C,C);
     g.lineWidth=.05;g.strokeStyle='#ff508d';g.strokeRect(-.45,-.45,.9,.9);
@@ -3411,7 +3456,7 @@ function drawHazards(g,t){
     for(let i=0;i<5;i++){const fx=x+C*(.15+i*.175),h=C*(.25+.22*Math.sin(t*.013+i*1.9+b.x))*fl;
       const lg=g.createLinearGradient(0,y+C*.92,0,y+C*.92-h);lg.addColorStop(0,'rgba(255,210,63,.75)');lg.addColorStop(.5,'rgba(255,90,31,.5)');lg.addColorStop(1,'rgba(255,40,0,0)');
       g.fillStyle=lg;g.beginPath();g.moveTo(fx-C*.07,y+C*.92);g.quadraticCurveTo(fx+Math.sin(t*.02+i)*C*.05,y+C*.92-h*.6,fx,y+C*.92-h);g.quadraticCurveTo(fx+C*.02,y+C*.92-h*.5,fx+C*.07,y+C*.92);g.fill();}
-    g.strokeStyle=hexA(TEAM[b.owner],.55);g.lineWidth=1;g.strokeRect(x+2.5,y+2.5,C-5,C-5);
+    g.strokeStyle=hexA(TEAM[b.owner%2],.55);g.lineWidth=1;g.strokeRect(x+2.5,y+2.5,C-5,C-5);
     g.restore();
     if(Math.random()<.05)emitP({type:'glow',x:cx+(Math.random()-.5)*C*.6,y:y+C*.8,vx:(Math.random()-.5)*.4,vy:-.6-Math.random(),g:-.01,life:0,max:30,color:'#ffb02a',sz:1.4,drag:.97});
   }
@@ -3452,7 +3497,7 @@ function drawHazards(g,t){
     g.fillStyle=col;g.font='700 '+Math.round(C*.13)+'px Orbitron,DotGothic16';g.textAlign='right';g.textBaseline='bottom';g.fillText('HUNT',r.x+r.w-4,r.y+r.h-3);
   }
   // your own mines (the rival's stay hidden)
-  for(const m of S.mines){if(m.owner!==0)continue;
+  for(const m of S.mines){if(!allied(m.owner,viewer))continue;
     const cx=cxOf(m.x),cy=cxOf(m.y)+C*.12,bl=((t+m.x*170)%1000)<140;
     g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(cx,cy+2,C*.17,C*.07,0,0,Math.PI*2);g.fill();
     g.fillStyle='#1a2030';g.beginPath();g.ellipse(cx,cy,C*.15,C*.065,0,0,Math.PI*2);g.fill();g.strokeStyle=hexA('#00f0ff',.7);g.lineWidth=1.2;g.stroke();
@@ -3522,7 +3567,7 @@ function simPlanFor(side,plan){
       if(a.key==='BLINK'){A.x+=a.rx;A.y+=a.ry;}else if(a.key==='REWIND'){A.x=A.sx;A.y=A.sy;}else if(a.key==='X_RAY')A.xray=true;
       else if(a.key==='SWAP'){
         // A forecast must not identify the real body among a rival's MIRAGE.
-        const o=S.units[1-side];if(!S.decoys[1-side]&&cheb(A,o)<=d.range){A.x=o.x;A.y=o.y;}
+        const o=otherOf(u,a.target);if(!S.decoys[o.side]&&cheb(A,o)<=d.range){A.x=o.x;A.y=o.y;}
       }}
     else if(a.type==='ult'){ult=true;if(a.key==='OVERDRIVE')od=true;else if(a.key==='GIGA_CANNON')lock=true;else if(a.key==='PHANTOM_MIRAGE'&&!D){D=mk({x:B.x,y:B.y,sx:B.x,sy:B.y,fort:false},true);}}
     if(a.type==='move'||a.type==='attack')A.distance+=cheb(from,A);
@@ -3934,7 +3979,7 @@ function drawOneFx(g,f,p,t){
       for(const [ph0,al] of [[0,.6],[Math.PI,.4]]){g.beginPath();for(let s=0;s<=len;s+=3){const ph=s/C*Math.PI*2*1.4-t*.03+ph0;const off=Math.sin(ph)*C*.27;const px=x0+Math.cos(ang)*s-Math.sin(ang)*off,py=y0+Math.sin(ang)*s+Math.cos(ang)*off;s?g.lineTo(px,py):g.moveTo(px,py);}g.strokeStyle=hexA('#ffffff',al*a);g.lineWidth=1.4;g.stroke();}
       if(head<1){g.save();g.translate(hx,hy);g.rotate(ang);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.5;g.beginPath();g.arc(-C*.1,0,C*.44,-1.1,1.1);g.stroke();g.strokeStyle=hexA(f.color,.7);g.beginPath();g.arc(-C*.26,0,C*.56,-1,1);g.stroke();g.restore();}
       g.restore();
-      const u=S.units[f.side];if(u){for(let i=1;i<pts.length-1;i++)drawMech(g,u.frame,u.weapon,RIMPAL[f.side],cxOf(pts[i].x),cxOf(pts[i].y)-C*.05,C*1.02,V.u[f.side]?V.u[f.side].flip:1,t,{alpha:.35*a,noGlow:true,state:'walk',dir:facingName(u.facing)});}
+      const u=S.units[f.side];if(u){for(let i=1;i<pts.length-1;i++)drawMech(g,u.frame,u.weapon,RIMPAL[f.side%2],cxOf(pts[i].x),cxOf(pts[i].y)-C*.05,C*1.02,V.u[f.side]?V.u[f.side].flip:1,t,{alpha:.35*a,noGlow:true,state:'walk',dir:facingName(u.facing)});}
       if(!f.fired){f.fired=1;for(const q of pts)smoke(cxOf(q.x),cxOf(q.y)+C*.3,2,'#5a6a86',{life:30,a:.4});}
       break;}
     case 'arc':{
@@ -5637,6 +5682,7 @@ function submitPlan(){
 function onKey(e){
   if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
+  if(UI.screen==='teams'){Team.key(e,k);return;}
   if($('gearBook').open){
     if(['escape','i','arrowleft','arrowright'].includes(k)){
       e.preventDefault();
