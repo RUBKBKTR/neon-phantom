@@ -5,6 +5,10 @@ const traits=(tags,extra={})=>({tags:tags.split(' '),...extra});
 // Every destructible tile (map value 2) is a wall, regardless of its creator.
 const WALL_TAG='壁';
 const WEAPON_TRAITS={
+  CLEAVER:traits('近接 斬撃'), BATON:traits('近接 衝撃'), RAPTOR:traits('近接 斬撃'),
+  SEVER:traits('近接 斬撃',{versus:{壁:2}}), FORK:traits('遠隔 弾丸'),
+  DRIVER:traits('遠隔 弾丸 強制移動'), GLINT:traits('遠隔 光線 貫通'), DIODE:traits('遠隔 弾丸 電撃 放電'),
+  HALO:traits('遠隔 光線'), TIDAL:traits('遠隔 波動'), CAGE:traits('遠隔 電撃'), SNARE:traits('遠隔 爆発'),
   NEON_BLADE:traits('近接 斬撃'),
   TWIN_TRIG:traits('遠隔 弾丸'),
   BOLT_RIFLE:traits('遠隔 光線 貫通'),
@@ -37,6 +41,14 @@ const WEAPON_TRAITS={
   PULSE:traits('近接 波動')
 };
 const SKILL_TRAITS={
+  MESH:traits('防御 壁',{status:'mesh',guard:18,filters:['弾丸','光線']}),
+  BRACE:traits('防御 固定',{status:'brace',guard:20,filters:['近接']}),
+  GROUND:traits('防御 壁',{status:'ground',guard:18,filters:['波動','電撃','爆発']}),
+  BOOST:traits('強化 移動 充電'), FEINT:traits('強化 充電',{status:'feint'}), RELAY:traits('強化 充電 冷却'),
+  DEGAUSS:traits('妨害 解除',{clears:['強化']}), LOCKON:traits('妨害 弱体',{debuff:'lockedTurn'}),
+  BRAND:traits('妨害 弱体 爆発',{debuff:'brand',dealsDamage:true}),
+  FLARE:traits('設置 炎',{dealsDamage:true,removable:true}),
+  VORTEX:traits('近接 波動 強制移動',{dealsDamage:true}), CHIME:traits('近接 波動 貫通',{dealsDamage:true}),
   BLINK:traits('移動 転移'),
   REWIND:traits('移動 転移'),
   SHIELD:traits('防御 壁',{status:'shield',guard:24}),
@@ -143,11 +155,15 @@ function dispel(u,def){
   return list.length;
 }
 function pendingDebuffs(u,def){
-  return DEBUFFS.filter(d=>matchesTrait(d,def.clears)&&
-    (d.debuff==='haunt'?u.haunt:u[d.debuff]>S.turn));
+  return DEBUFFS.filter(d=>{
+    if(!matchesTrait(d,def.clears))return false;
+    if(d.debuff==='haunt'||d.debuff==='brand')return !!u[d.debuff];
+    if(d.debuff==='lockedTurn')return u.lockedTurn===S.turn;
+    return u[d.debuff]>S.turn;
+  });
 }
 function cleanse(u,def){
-  for(const d of pendingDebuffs(u,def))u[d.debuff]=d.debuff==='haunt'?null:0;
+  for(const d of pendingDebuffs(u,def))u[d.debuff]=['haunt','brand'].includes(d.debuff)?null:0;
   // Restore only the penalties. CHARGE, PATCH and other positive BIT stay.
   if(def.clears.includes('弱体')&&u.bitPenalty){
     u.nextApMod+=u.bitPenalty;u.bitPenalty=0;
@@ -188,6 +204,7 @@ function activeCounter(skill,target){
 function counterFor(skill,target){
   const effect=activeCounter(skill,target);
   if(!skill.guard||!(target.dmg||target.dealsDamage))return effect;
+  if(skill.filters)return matchesTrait(target,skill.filters)?'このターン1回 −'+skill.guard:effect;
   const amount=guardAmount(skill,target);
   return (skill.status==='shield'?'次の1回':'このターン毎回')+' −'+amount;
 }
@@ -222,10 +239,12 @@ function refreshCounterPicker(){
   for(const card of $('cSkills').children){
     const sk=SKILLS[card.dataset.k];
     const answer=def?counterFor(sk,def):'';
-    card.hidden=!!def&&!answer;
+    if(def&&!answer)card.dataset.noCounter='1';
+    else delete card.dataset.noCounter;
     if(answer){count++;if(CFG.skills.includes(card.dataset.k))ready.push(sk.name);}
     card.querySelector('.counterNote').textContent=answer?'対策　'+answer:'';
   }
+  refreshStock('cSkills');
   $('counterInfo').textContent=def?
     def.name+' の対策 '+count+'種　'+(ready.length?'装備中 '+ready.join(' / '):'未装備'):
     '相手の装備を選ぶと、発動して防げる効果や解除できる属性を表示します。';

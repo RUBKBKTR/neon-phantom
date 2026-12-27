@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ROBOT BATTLE: NEON PHANTOM</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath fill='%2304edff' d='M0 38 15 8h11l10 17L45 8h11L41 38H30L20 21l-9 17z'/%3E%3Cpath fill='%23ff307d' d='m47 38 12-24 5 9-7 15z'/%3E%3C/svg%3E">
-<meta name="description" content="エイムも反射神経もいらない。予約して、同時に動く。全6作戦のキャンペーンと、読み合いが決め手のロボット対戦。ブラウザでそのまま遊べて、ルームコードで友達とオンライン対戦。">
+<meta name="description" content="エイムも反射神経もいらない。予約して、同時に動く。全12作戦のキャンペーンと、読み合いが決め手のロボット対戦。ブラウザでそのまま遊べて、ルームコードで友達とオンライン対戦。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ROBOT BATTLE: NEON PHANTOM">
-<meta property="og:description" content="予約して、同時に動く。全6作戦のキャンペーンと、読み合いが決め手のロボット対戦。ルームコードで友達とオンライン対戦。">
+<meta property="og:description" content="予約して、同時に動く。全12作戦のキャンペーンと、読み合いが決め手のロボット対戦。ルームコードで友達とオンライン対戦。">
 <meta property="og:image" content="https://rubkbktr.github.io/neon-phantom/og.png">
 <meta property="og:url" content="https://rubkbktr.github.io/neon-phantom/">
 <meta name="twitter:card" content="summary_large_image">
@@ -880,11 +880,16 @@ header.title{position:relative}
       <h2 id="campaignTitle">CAMPAIGN <span>キャンペーン</span></h2>
       <button id="stageSupply" data-supply></button><b id="totalStars"></b>
     </header>
+    <nav id="chapters" aria-label="章と通信記録">
+      <button id="chapterOne"><span>第1章</span> 停電の街</button>
+      <button id="chapterTwo"><span>第2章</span> 潮の向こう</button>
+      <button id="comms"><i data-symbol="book"></i>通信記録</button>
+    </nav>
     <div class="operations">
       <nav id="route" aria-label="ステージ"></nav>
       <article id="brief">
         <div class="targetCard">
-          <div class="targetSky"></div>
+          <div class="targetSky"><canvas id="harbor" aria-hidden="true" width="380" height="152" hidden></canvas></div>
           <div class="callsign"><small id="operationId"></small><h3 id="sector"></h3>
             <p id="operationStory"></p></div>
           <canvas id="boss" width="432" height="408"></canvas>
@@ -1023,12 +1028,26 @@ header.title{position:relative}
         <div id="presetPanel" hidden><div class="presets" id="cPresets"></div></div>
         <div id="equipTabs" aria-label="装備の種類"><button data-tab="0" aria-controls="panel0"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4l5 2h6l5-2 2 6-4 1-2 8-4 2-4-2-2-8-4-1z M7 10l5 3 5-3 M12 13v6"/></svg><span>FRAME<small>機体</small></span></button><button data-tab="1" aria-controls="panel1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21l5-5M4 12l8 8M7 13 18 2h4v4L11 17"/></svg><span>WEAPON<small>武器</small></span></button><button data-tab="2" aria-controls="panel2"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg><span>SKILL<small>スキル</small></span></button><button data-tab="3" aria-controls="panel3"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span>ULTIMATE<small>必殺技</small></span></button></div>
         <div class="equip" id="panel0"><h3>FRAME<i>01</i></h3><div class="cards f" id="cFrames"></div></div>
-        <div class="equip" id="panel1" hidden><h3><span id="weaponFilter"><button class="active" data-cat="">ALL</button><button data-cat="近接">近接</button><button data-cat="射撃">射撃</button><button data-cat="特殊">特殊</button></span><button class="dtg" data-for="cWeapons">説明を表示 ▾</button></h3><div class="cards w" id="cWeapons"></div></div>
+        <div class="equip" id="panel1" hidden><h3><span id="weaponFilter"><button class="active" data-cat="">ALL</button><button data-cat="近接">近接</button><button data-cat="射撃">射撃</button><button data-cat="特殊">特殊</button></span><button class="dtg" data-for="cWeapons">説明を表示 ▾</button></h3>
+          <div class="stock" role="group" aria-label="武器の表示" data-stock="cWeapons">
+            <button data-group="all" aria-pressed="true">すべて</button>
+            <button data-group="owned" aria-pressed="false">入手済み</button>
+            <button data-group="echo" aria-pressed="false">今回の追加</button>
+            <output></output>
+          </div>
+          <div class="cards w" id="cWeapons"></div><p class="emptyStock" hidden>条件に合う装備がありません。絞り込みを変更してください。</p></div>
         <div class="equip" id="panel2" hidden><h3><span id="slotPick"><button data-slot="0"></button><button data-slot="1"></button></span><button class="dtg" data-for="cSkills">説明を表示 ▾</button></h3><div class="counterPanel">
           <b class="counterTitle">発動スキルで対策</b>
           <div class="counterSelect"><select id="counterTarget" aria-label="相手の装備で対策を絞り込む"><option value="">相手の装備から対策を探す</option></select><button id="clearCounter" hidden>全表示</button></div>
           <div id="counterInfo" aria-live="polite"></div>
-        </div><div class="cards s" id="cSkills"></div></div>
+        </div>
+          <div class="stock" role="group" aria-label="スキルの表示" data-stock="cSkills">
+            <button data-group="all" aria-pressed="true">すべて</button>
+            <button data-group="owned" aria-pressed="false">入手済み</button>
+            <button data-group="echo" aria-pressed="false">今回の追加</button>
+            <output></output>
+          </div>
+          <div class="cards s" id="cSkills"></div><p class="emptyStock" hidden>条件に合う装備がありません。絞り込みを変更してください。</p></div>
         <div class="equip" id="panel3" hidden><h3>ULTIMATE<i>04</i></h3><p class="unote">フレームごとに2種類から1つ。何を選んだかは相手に見えない。ゲージはだいたい6ターン目に満タン（被ダメージが多いほど早い）。1試合に1回だけ撃てる</p><div class="cards u" id="cUlts"></div></div>
 
         <div id="starterBlock"><h3>QUICK SET <small>おすすめ構成</small></h3><div class="starters" id="cStarters"></div></div>
@@ -1059,8 +1078,12 @@ header.title{position:relative}
           <div class="hpbar" id="h0bar"><i class="gh" id="h0gh"></i><i class="fl" id="h0fl"></i></div>
           <div class="aprow"><span class="lbl">BIT</span><div class="pips" id="h0ap"></div></div>
           <div class="ultrow" id="h0ur"><span class="lbl">ULT</span><div class="ugb"><i id="h0ug"></i></div><b class="un" id="h0un">—</b></div>
-          <div class="eq" id="h0eq"></div><span class="hpmore">▾</span>
-          <div class="tags" id="h0tg"></div>
+          <div class="eq" id="h0eq"></div>
+          <div class="hudFoot">
+            <button class="inspect" aria-label="自分の装備詳細" aria-haspopup="dialog" aria-controls="gearBook">装備詳細 ›</button>
+            <div class="tags" id="h0tg"></div>
+            <button class="hpmore" aria-label="装備名の一覧を切り替え" aria-expanded="false">▾</button>
+          </div>
         </div></div>
         <div class="plate hc"><div class="in">
           <div class="tl">TURN</div><div class="tn" id="tNum">01</div><div class="tp" id="tPh">PLAN</div>
@@ -1071,8 +1094,12 @@ header.title{position:relative}
           <div class="hpbar" id="h1bar"><i class="gh" id="h1gh"></i><i class="fl" id="h1fl"></i></div>
           <div class="aprow"><span class="lbl" id="h1call">—</span></div>
           <div class="ultrow" id="h1ur"><span class="lbl">ULT</span><div class="ugb"><i id="h1ug"></i></div><b class="un" id="h1un">—</b></div>
-          <div class="eq" id="h1eq"></div><span class="hpmore">▾</span>
-          <div class="tags" id="h1tg"></div>
+          <div class="eq" id="h1eq"></div>
+          <div class="hudFoot">
+            <button class="inspect" aria-label="相手の装備詳細" aria-haspopup="dialog" aria-controls="gearBook">装備詳細 ›</button>
+            <div class="tags" id="h1tg"></div>
+            <button class="hpmore" aria-label="装備名の一覧を切り替え" aria-expanded="false">▾</button>
+          </div>
         </div></div>
       </div>
       <div class="plate" id="bwrap"><div class="in">
@@ -1212,6 +1239,17 @@ header.title{position:relative}
 </div>
 
 <!-- ══ HELP ══ -->
+<dialog class="ovl" id="gearBook" aria-labelledby="gearHeading">
+  <div class="dossier">
+    <header><h2 id="gearHeading">装備詳細</h2><span id="gearTime"></span><button id="gearClose" aria-label="装備詳細を閉じる" autofocus>×</button></header>
+    <nav aria-label="確認する機体">
+      <button class="ally" data-side="0"><canvas width="94" height="76" aria-hidden="true"></canvas><span>自分<b></b></span></button>
+      <button class="rival" data-side="1"><canvas width="94" height="76" aria-hidden="true"></canvas><span>相手<b></b></span></button>
+    </nav>
+    <div id="gearRows" tabindex="0" aria-label="装備の効果と範囲"></div>
+    <footer>水色は指定範囲、橙は攻撃例。相手のスキルと必殺技は使用後に公開。</footer>
+  </div>
+</dialog>
 <div class="ovl" id="help">
   <div class="plate help"><div class="in">
     <h2>HOW TO PLAY</h2>
@@ -1223,7 +1261,7 @@ header.title{position:relative}
     <h4>属性と対策</h4>
     <p>スキルは発動して初めて効果を発揮します。格納庫の「スキル」で相手の装備を選ぶと、攻撃を防いだり特定の属性を解除したりできるスキルを探せます。</p>
     <p>たとえば、AEGISは発動したターンの被ダメージを毎回7軽減し、波動なら10軽減します。威力31のQUAKEを受けた場合、通常は31、AEGIS発動中は21です。MELTは生成壁や、壁属性を持つ敵の防御スキルを解除できます。</p>
-    <p>戦闘中にHP欄を押すと両機の武器属性を確認できます。属性は武器ごとに決まり、撃った距離では変わりません。</p>
+    <p>HP欄の「▾」で両機の装備名と武器属性を一覧表示できます。属性は武器ごとに決まり、撃った距離では変わりません。</p>
     <h4>装備ガチャ</h4>
     <p>最初から使えるのはおすすめ4構成の武器とスキル、訓練のSHIELDです。ほかの装備はタイトルや格納庫の「ガチャ」で入手できます。武器とスキルでガチャが分かれ、同じ装備は重複しません。全機体で共有できます。</p>
     <h4>キャンペーンと記録</h4>
@@ -1242,6 +1280,8 @@ header.title{position:relative}
       <li>照準中は<b>直撃ダメージ（相手の防御前）</b>（MOMENTUM・OVERCLOCKなど込み）がヒント欄に出る。</li>
       <li>CPUの強さは EASY / NORMAL / HARD。射撃後は間合いを取り、HARD は複数の行動候補を試算して選ぶ。</li>
     </ul>
+    <h4>対戦中の装備詳細</h4>
+    <p>自分か相手のHP欄を押すと、武器の射程やスキルの効果、残りCDを確認できます。相手のスキルと必殺技は使われると公開されます。Iキーで開き、左右キーで機体を切り替え、Escで閉じます。</p>
     <h4>機体の特性</h4>
     <ul>
       <li><b>ASSAULT</b> はターン開始時にHP40%以下ならBIT+2。<b>ENGINEER</b> はスキルのCDが使ったターンに1、その後は毎ターン2減る。スキルを使うと次のターンはBIT+1（1ターンに1回まで）。</li>
@@ -1264,7 +1304,7 @@ header.title{position:relative}
       <li>緑の生成壁は耐久30。直接選んで攻撃すると壊せる。青い地形は破壊できない。<b>RIFLE / RESONANCE</b> と <b>PRISM</b> は壁も機体も貫通する。X-RAY中の直線攻撃は壁を通り抜ける。</li>
       <li>投擲・曲射は<b>ひし形</b>の射程。<b>CLUSTER</b>＝即着弾の十字／<b>SPIKE</b>＝次ターン開始に3×3／<b>HOWITZER</b>＝次の手の後に3マス列（3マス以上先）／<b>MORTAR</b>＝ターン終了時に3×3（2マス以上先）。</li>
       <li><b>REFLECT</b> は最初の攻撃を半分にして、残り半分を跳ね返す。<b>SMOKE</b> の煙の中へ、または煙の中からの攻撃は80%で外れる。</li>
-      <li>武器は<b>近接・射撃・特殊</b>の3分類（各10種）。</li>
+      <li>武器は<b>近接・射撃・特殊</b>の3分類（各14種）。</li>
       <li><b>MINE</b> は相手から見えない。踏んだ瞬間に爆発する。</li>
       <li>移動は上下左右に1マスずつ。SWAP は相手が射程内にいれば、マスを選ばず予約できます。</li>
     </ul>
@@ -1367,7 +1407,7 @@ const WEAPONS={
   ...EXTRA_WEAPONS,
 };
 // The recorded action stream must still use the HP, costs and damage it was played with.
-const REPLAY_VERSION=12;
+const REPLAY_VERSION=13;
 const V11_DMG={NEON_BLADE:34,PILE_BNKR:32,VORTEX_DASH:30,BLOOD_SCY:32,SCATTER:33,INFERNO:26,
   SHOCK_ROD:25,ARC_MORTAR:32,HOWITZER:28,LANCE:24,ROTOR:30,TALON:24,
   MAGNET:23,RAIL:32,TRIDENT:31,LEECH:17,NEEDLE:22,PRISM:29,
@@ -1399,7 +1439,7 @@ function weaponInfo(w,frame,version=REPLAY_VERSION){
   const effects=version<9?V8_EFFECTS:version<12?V11_EFFECTS:EFFECTS;
   const power=weaponPower(frame,w,version),hit=Math.round(w.dmg*power);
   const ring=Math.round((effects[w.kind]||0)*power);
-  return {hit,desc:w.desc.replace('{hit}',hit).replace('{ring}',ring).replace('{tick}',effects.tick)};
+  return {hit,desc:w.desc.replace('{hit}',hit).replace('{ring}',ring).replace('{tick}',effects.tick).replace('{outer}',Math.round((w.outer||0)*power))};
 }
 const SKILLS={
   BLINK:   {name:'BLINK',   cd:2,ap:1,tgt:'square',range:2,desc:'2マス以内（8方向）へ壁抜けテレポート'},
@@ -1464,6 +1504,7 @@ function ultFor(key){
 }
 const BUFFS=Object.values(SKILLS).filter(d=>d.status);
 const BLOCKERS=BUFFS.filter(d=>d.blocks);
+const FILTERS=BUFFS.filter(d=>d.filters);
 const DEBUFFS=[...Object.values(SKILLS),...Object.values(ULTS)].filter(d=>d.debuff);
 const ULT_SHORT={COUNTER_RUSH:'COUNTER',OVERDRIVE:'OVERDRIVE',IRON_WALL:'IRON WALL',GIGA_CANNON:'CANNON',PHANTOM_MIRAGE:'MIRAGE',STATIC_HAUNT:'HUNT',SYSTEM_HACK:'HACK',ORBITAL_STRIKE:'STRIKE'};
 const ULT_OF=f=>Object.keys(ULTS).filter(k=>ULTS[k].frame===f);
@@ -1474,7 +1515,7 @@ const QUICK_ULT=new Set(['COUNTER_RUSH','OVERDRIVE','IRON_WALL','PHANTOM_MIRAGE'
 const isHack=p=>(p||[]).some(a=>a&&a.type==='ult'&&a.key==='SYSTEM_HACK');
 const HACK_MARK=()=>({type:'ult',key:'SYSTEM_HACK',rx:0,ry:0});
 /* these resolve before attacks inside a step (reactive / self-buff) */
-const QUICK=new Set(['SHIELD','REPAIR','X_RAY','JAMMER','SILENCE','CHARGE','REFLECT','ANCHOR','OVERCLOCK','BACKSTEP','PARRY','FORTIFY','SMOKE','AEGIS','CAPACITOR','THORNS','PATCH','VENT','PURGE','SHORT']);
+const QUICK=new Set(['MESH','BRACE','GROUND','FEINT','LOCKON','DEGAUSS','SHIELD','REPAIR','X_RAY','JAMMER','SILENCE','CHARGE','REFLECT','ANCHOR','OVERCLOCK','BACKSTEP','PARRY','FORTIFY','SMOKE','AEGIS','CAPACITOR','THORNS','PATCH','VENT','PURGE','SHORT']);
 const xrTgt=W=>W.tgt==='line'||W.tgt==='lineS';
 const inSmoke=u=>!!S.smokes&&S.smokes.some(m=>Math.abs(m.x-u.x)<=1&&Math.abs(m.y-u.y)<=1);
 const CPU_LEVELS=['EASY','NORMAL','HARD'];
@@ -1632,6 +1673,16 @@ function dealDamage(t,amt,src){
     }
     if(S.zone===6&&S.awake)amt+=8;
   }
+  if(t.lockedTurn===S.turn&&src?.atk&&sSide===1-t.side){
+    amt+=12;t.lockedTurn=0;ev('status',{side:t.side,text:'LOCKON +12'});
+  }
+  for(const d of FILTERS){
+    if(!t[d.status]||!matchesTrait(src?.effect,d.filters))continue;
+    t[d.status]=false;
+    const amount=Math.min(d.guard,amt);amt-=amount;
+    ev('block',{side:t.side,amount,...tk(t)});
+    if(!amt)return 0;
+  }
   if(S.version===11)amt=replayV11Damage(t,amt,src);
   if(t.aegis){
     const absorbed=Math.min(S.version>=12?guardAmount(SKILLS.AEGIS,src?.effect):7,amt);amt-=absorbed;
@@ -1647,6 +1698,7 @@ function dealDamage(t,amt,src){
     ev('momentumGuard',{side:t.side,amount:absorbed});
     if(!amt)return 0;
   }
+  t.feint=false;
   if(t.capacitor&&sSide===1-t.side){t.capacitor=false;nextBits(t,3,'CAPACITOR');}
   if(t.thorns&&src?.atk&&sSide===1-t.side)dealDamage(S.units[sSide],9,{side:t.side,refl:true});
   if(t.frame==='HEAVY'&&!t.gutsUsed&&(S.classic||t.hp>=S.effects.guts)&&t.hp<=amt){
@@ -1961,6 +2013,14 @@ function endOfSteps(){
   S.mortars=[];
   for(const u of [...hostOrder(S.units),...hostOrder(S.decoys)].filter(q=>q?.alive)){const b=S.burns.find(b=>b.owner!==u.side&&b.x===u.x&&b.y===u.y);if(b){any=true;ev('burnHit',{x:u.x,y:u.y,side:u.side,...tk(u)});dealDamage(u,8,{side:b.owner,effect:effectOf(b,'INFERNO')});}}
   if(ultEndOfSteps())any=true;
+  for(const u of hostOrder(S.units)){
+    if(!u.alive||!u.brand)continue;
+    any=true;
+    ev('flux',{cells:[u.brand],style:'blast',color:'#ff508d'});
+    if(u.x===u.brand.x&&u.y===u.brand.y)dealDamage(u,22,{side:1-u.side,effect:SKILLS.BRAND});
+    else ev('status',{side:u.side,text:'DODGE'});
+    u.brand=null;
+  }
   return any;
 }
 /* CLUSTER arms (4 orthogonal cells) · SPIKE burst / area tick */
@@ -2119,6 +2179,9 @@ function ultEndOfSteps(){
 /* ── turn boundaries ── */
 function endTurn(){
   for(const u of S.units){
+    if(u.feint&&u.alive)nextBits(u,3,'FEINT');
+    u.feint=false;u.lockedTurn=0;u.brand=null;
+    for(const d of FILTERS)u[d.status]=false;
     u.capacitor=u.thorns=u.aegis=false;
     if(u.shield&&u.shield<=S.turn){u.shield=false;ev('shieldEnd',{side:u.side});}
     u.stunned=false;u.xray=false;u.reflect=false;u.anchor=false;u.overclock=false;u.moveDist=0;u.guardUsed=false;u.canceled=false;
@@ -2152,7 +2215,7 @@ function startTurn(){
   }
   for(const d of S.decoys)if(d){d.sx=d.x;d.sy=d.y;}
   for(const u of hostOrder(S.units)){
-    if(S.version>=12)u.mv=u.stasisTurn===S.turn?1:FRAMES[u.frame].mv;
+    if(S.version>=12)u.mv=u.stasisTurn===S.turn?1:FRAMES[u.frame].mv+(u.boostTurn===S.turn?2:0);
     else if(u.stasisTurn===S.turn)u.lockMv=S.turn;
     u.sx=u.x;u.sy=u.y;
     const adr=u.frame==='ASSAULT'&&u.alive&&u.hp<=u.maxHp*.4?ADR_BIT:0;
@@ -2233,6 +2296,7 @@ function stateHash(){
   const ds=hostOrder(S.decoys).map(d=>d?[...P(d.x,d.y),+d.fort,+d.shield].join(','):'-');
   let str=S.zone+'|'+Number(S.awake)+'|'+S.turn+'|'+us.join('|')+'|'+ds.join('|')+'|'+S.rs+'|';
   for(const u of hostOrder(S.units)){
+    if(S.version>=13)str+=(u.boostTurn||0)+'|';
     str+=[u.gauge,+u.ultUsed,+u.fort,+u.shield,+u.gutsUsed,u.silencedTurn,u.lockMv,u.stasisTurn,u.haunt?.until||0].join(',')+'|';
   }
   for(const area of [S.mines,S.spikes,S.burns,S.smokes,S.orbitals]){
@@ -2369,7 +2433,8 @@ function aiPredict(me,origin,rel,op,xray){
   if(W.kind==='pattern'){
     const geo=fieldPattern(W,origin.x,origin.y,tx,ty,xray);
     const hit=c=>c.x===op.x&&c.y===op.y;
-    return geo.main.some(hit)?W.dmg:geo.sub.some(hit)?17:0;
+    const cell=geo.main.find(hit);
+    return cell?W.dmg+patternBonus(W,geo,cell,{...me,...origin},op):geo.sub.some(hit)?W.outer:0;
   }
   switch(W.kind){
     case 'sweep':return arcCells(origin.x,origin.y,k,W.arc).some(c=>c.x===op.x&&c.y===op.y)?W.dmg:0;
@@ -2912,7 +2977,7 @@ function handleEvent0(type,d){
     case 'mineBoom':{addFx({kind:'burst',x:d.x,y:d.y,color:'#ff3355',dur:600});addFx({kind:'ring',x:d.x,y:d.y,color:'#ff3355',dur:520,r0:.1,r1:.9});
       sparks(cxOf(d.x),cxOf(d.y),'#ff3355',22,5.5,{type:'spark',life:18});V.shake=Math.max(V.shake,12);V.sflash={color:'#ff3355',a:.14,t0:now(),dur:180};
       floatNum(d.side,'MINE!','#ff3355',C*.36,{big:true});log(tagName(d.side)+' <span class="d">地雷を踏んだ！</span>','p'+d.side);break;}
-    case 'burnSet':log('INFERNO — <span class="w">'+d.cells.length+'マスが炎上（次ターン終了まで）</span>','p'+d.side);break;
+    case 'burnSet':log((d.name||'INFERNO')+' — <span class="w">'+d.cells.length+'マスが炎上（次ターン終了まで）</span>','p'+d.side);break;
     case 'burnHit':addFx({kind:'ring',x:d.x,y:d.y,color:'#ff7a1a',dur:420,r0:.1,r1:.55});embers(cxOf(d.x),cxOf(d.y),'#ff7a1a',6,.5);log(tagName(d.side)+' 炎に焼かれた','p'+d.side);break;
     case 'burnEnd':addFx({kind:'cells',cells:[{x:d.x,y:d.y}],color:'#ff7a1a',dur:420,style:'fade'});break;
     case 'mortarMark':log('MORTAR 砲撃予約 ('+(d.x+1)+','+(d.y+1)+') — <span class="w">全行動の後に着弾</span>','p'+d.side);break;
@@ -3333,6 +3398,11 @@ function drawSpikes(g,t){
   }
 }
 function drawHazards(g,t){
+  for(const u of S.units)if(u.brand){
+    g.save();g.translate(cxOf(u.brand.x),cxOf(u.brand.y));g.scale(C,C);
+    g.lineWidth=.05;g.strokeStyle='#ff508d';g.strokeRect(-.45,-.45,.9,.9);
+    g.beginPath();g.moveTo(-.33,-.33);g.lineTo(.33,.33);g.moveTo(.33,-.33);g.lineTo(-.33,.33);g.stroke();g.restore();
+  }
   // fire tiles
   for(const b of S.burns){
     const x=b.x*C,y=b.y*C,cx=x+C/2;const fl=.8+.2*Math.sin(t*.02+b.x*3+b.y);
@@ -3422,6 +3492,9 @@ function drawGeom(g,geo,col,strong){
   for(const c of geo.sub){if(!inB(c.x,c.y))continue;g.fillStyle=hexA(col,strong?.16:.07);g.fillRect(c.x*C+1,c.y*C+1,C-2,C-2);g.save();g.setLineDash([3,3]);g.strokeStyle=hexA(col,strong?.6:.3);g.lineWidth=1;g.strokeRect(c.x*C+3,c.y*C+3,C-6,C-6);g.restore();}
   for(const c of geo.main){if(!inB(c.x,c.y))continue;g.fillStyle=hexA(col,strong?.3:.12);g.fillRect(c.x*C+1,c.y*C+1,C-2,C-2);
     if(strong){g.strokeStyle=hexA(col,.95);g.lineWidth=1.6;g.strokeRect(c.x*C+2.5,c.y*C+2.5,C-5,C-5);const cx=cxOf(c.x),cy=cxOf(c.y),s=C*.12;g.beginPath();g.moveTo(cx-s,cy);g.lineTo(cx+s,cy);g.moveTo(cx,cy-s);g.lineTo(cx,cy+s);g.stroke();}}
+  if(strong)for(const c of geo.boosted||[]){
+    g.strokeStyle='#ffcf67';g.lineWidth=2;g.strokeRect(c.x*C+5,c.y*C+5,C-10,C-10);
+  }
   for(const c of geo.push){if(!inB(c.x,c.y))continue;const cx=cxOf(c.x),cy=cxOf(c.y);g.fillStyle=hexA('#ffffff',strong?.35:.15);g.beginPath();g.arc(cx,cy,C*.08,0,Math.PI*2);g.fill();}
 }
 /* replay a queued plan from the real position → ghost state */
@@ -4171,6 +4244,11 @@ function tagsFor(u,self){
   if(S.version>=12&&u.stasisTurn===S.turn)t.push(['STASIS · 1','m']);
   if(u.stasisTurn>S.turn)t.push(['STASIS ▶','o']);
   if(u.thorns)t.push(['THORNS','m']);
+  for(const d of FILTERS)if(u[d.status])t.push([d.name,'g']);
+  if(u.feint)t.push(['FEINT','y']);
+  if(u.boostTurn>S.turn||u.boostTurn===S.turn&&u.stasisTurn!==S.turn)t.push(['BOOST','g']);
+  if(u.brand)t.push(['BRAND','m']);
+  if(u.lockedTurn===S.turn)t.push(['LOCKON','m']);
   if(u.aegis)t.push(['AEGIS','g']);
   if(u.capacitor)t.push(['CAPACITOR','y']);
   if(u.lockMv>=S.turn)t.push(['MOVE LOCK','d']);if(u.haunt)t.push(['HUNTED','v']);
@@ -4216,10 +4294,11 @@ function refreshHUD(){
   $('apL').textContent=Math.max(0,total-used);$('apM').textContent=total;
   {const w=$('apWhy');if(w){const show=S.phase==='plan'&&u0.apWhy&&u0.apWhy.length;w.innerHTML=show?u0.apWhy.map(t=>'<span class="'+(/\+/.test(t)?'up':'dn')+'">'+esc(t)+'</span>').join(''):'';}}
   $('tNum').textContent=pad2(S.turn);
-  refreshClock();updateHpBars();
+  refreshClock();updateHpBars();BattleGuide.update();
 }
 function refreshClock(){
   const dl=NET.on?NET.deadline:UI.deadline,ms=UI.pausedMs??(dl-Date.now()),left=dl?Math.max(0,Math.ceil(ms/1000)):null;
+  if($('gearBook').open)BattleGuide.clock(left);
   {const cd=$('cdown');if(cd){const on=S.phase==='plan'&&left!=null&&left<=5&&left>0&&!S.over;const v=on?String(left):'';if(cd.dataset.v!==v){cd.dataset.v=v;cd.textContent=v;cd.classList.remove('pop');if(on){void cd.offsetWidth;cd.classList.add('pop');}}cd.classList.toggle('on',on);}}
   const tp=$('tPh');tp.textContent=S.over?'END':S.phase==='wait'?'WAIT':S.phase==='plan'?((UI.hack?'HACK':'PLAN')+(left!=null?' '+left:UI.replay?'':' ∞')):'EXECUTE';tp.classList.toggle('ex',S.phase!=='plan');
   tp.classList.toggle('urg',S.phase==='plan'&&left!=null&&left<=5);
@@ -4273,7 +4352,7 @@ function skillState(slot){
 /* Direct hit before the target's defensive effects. Bonuses are per actor. */
 function expectedDmg(){
   const u=S.units[0],W=weaponFor(u),A=simAct();
-  const bonus=u.frame==='GHOST'&&W.kind!=='spike'?momBonus(A.distance):0;
+  const bonus=(u.frame==='GHOST'&&W.kind!=='spike'?momBonus(A.distance):0)+(W.name==='RAPTOR'&&A.distance>=2?9:0);
   return Math.round((W.dmg+bonus)*weaponPower(u.frame,W,S.version)*(A.overclock?OC_MULT:1)*(A.fort?S.effects.fortDealt:1))+
     (S.zone===6&&S.awake&&!['spike','mortar','howitzer'].includes(W.kind)?8:0);
 }
@@ -4361,8 +4440,8 @@ function setHint(){
   }
   if(S.zone&&!UI.mode&&!UI.hack&&!decoyMode()&&!UI.replay){
     const active=simAct(),id=S.zone;
-    const alert=fieldDanger(active)?' ⚠ 着弾範囲内':onTile(S.tiles,active)?' ✓ 確保中':'';
-    const warning=id===6&&S.awake?'第二形態　双方の直撃 +8':id===2&&S.units[1].backstep?'敵は後退回避中':id===4&&S.turn%2===0?'床を確保して敵の回復を阻止':SECTORS[id-1].floor;
+    const alert=fieldDanger(active)?(id>6?' ⚠ 危険区域':' ⚠ 着弾範囲内'):onTile(S.tiles,active)?' ✓ 確保中':'';
+    const warning=id===12&&S.awake?'第二形態　中央封鎖・必殺 +15%':id===6&&S.awake?'第二形態　双方の直撃 +8':id===2&&S.units[1].backstep?'敵は後退回避中':id===4&&S.turn%2===0?'床を確保して敵の回復を阻止':SECTORS[id-1].floor;
     el.innerHTML='<b>'+warning+'</b>'+alert+(UI.recap?'<br>前ターン　与ダメージ '+UI.recap.dealt+'　被ダメージ '+UI.recap.taken:'');
     return;
   }
@@ -4518,7 +4597,7 @@ function resetBattleUI(){
   Arcade.battle();
   UI.execPlan=null;UI.stepIdx=-1;UI.recap=null;
   Object.assign(UI,{plan:[],mode:null,cells:[],sel:null,hover:null,actor:'b',hack:null,deadline:0,pausedMs:null,clockSec:TURN_SEC,_thrKey:null});
-  $('game').scrollTop=0;$('hud').classList.remove('detail');$('toast').classList.remove('show');
+  $('game').scrollTop=0;$('hud').classList.remove('detail');for(const b of document.querySelectorAll('.hpmore'))b.setAttribute('aria-expanded','false');$('toast').classList.remove('show');
   clearTimeout(UI._ci);$('cutin').className='';
 }
 function planClock(sec=TURN_SEC){
@@ -4534,6 +4613,7 @@ function syncPause(){
   refreshClock();
 }
 function hideDialogs(){
+  BattleGuide.close();
   $('help').classList.remove('show');$('battleMenu').classList.remove('show');syncPause();
 }
 function pauseMessage(){
@@ -4756,6 +4836,7 @@ function validReplay(r){
   if(r.zone!=null&&(!Number.isInteger(r.zone)||r.zone<0||r.zone>SECTORS.length||(r.zone&&(r.v<10||r.on||r.m))))return false;
   const configs=r.c.map(c=>Array.isArray(c)&&({frame:c[0],weapon:c[1],skills:c[2],ult:c[5]||undefined}));
   if(!configs.every(validCfg))return false;
+  if(r.v<13&&(r.zone>6||configs.some(c=>ECHO_WEAPONS[c.weapon]||c.skills.some(k=>ECHO_SKILLS[k]))))return false;
   if(r.v<10&&configs.some(c=>EXTRA_WEAPONS[c.weapon]||c.skills.some(k=>EXTRA_SKILLS[k])))return false;
   return r.t.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every((plan,i)=>
     Array.isArray(plan)&&plan.length<=32&&plan.every(x=>!!decAct(x,configs[i]))));
@@ -4833,7 +4914,7 @@ function wireEdition(){
    of one browser play for testing.
    ═════════════════════════════════════════════════════════════ */
 const PEERJS_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
-const NET_V=13,TURN_SEC=20,HACK_SEC=15,WAIT_GRACE=45;
+const NET_V=14,TURN_SEC=20,HACK_SEC=15,WAIT_GRACE=45;
 const NET={generation:0,syncs:{},on:false,role:null,link:null,peer:null,code:null,rname:'',rcfg:null,mine:null,theirs:{},deadline:0,tick:null,dropped:false,rematch:{me:false,them:false},name:''};
 function netStatus(t,cls){const el=$('oStat');if(!el)return;el.textContent=t;el.className='lstat'+(cls?' '+cls:'');}
 function loadScript(urls){return new Promise((res,rej)=>{let i=0;const next=()=>{if(i>=urls.length)return rej(new Error('load failed'));const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>res();sc.onerror=()=>{sc.remove();next();};document.head.appendChild(sc);};next();});}
@@ -5102,7 +5183,7 @@ const SKILL_CAT={...Object.fromEntries(Object.entries(EXTRA_SKILLS).map(([k,d])=
 function mgCompute(kind,key){
   const save=S;const map=[...Array(N)].map(()=>Array(N).fill(0));
   let wall=null,enemy=null;
-  if(kind==='atk'&&['BOLT_RIFLE','RESONANCE','ARC_MORTAR','HOWITZER'].includes(key)){wall={x:4,y:3};map[3][4]=1;}
+  if(kind==='atk'&&['GLINT','BOLT_RIFLE','RESONANCE','ARC_MORTAR','HOWITZER'].includes(key)){wall={x:4,y:3};map[3][4]=1;}
   if(kind==='sk'&&key==='HOOK')enemy={x:6,y:3};
   if(kind==='sk'&&key==='SWAP')enemy={x:5,y:1};
   S={map,wallHp:{},turn:1,units:[{side:0,alive:true,x:3,y:3},{side:1,alive:!!enemy,x:enemy?enemy.x:-9,y:enemy?enemy.y:-9}],mines:[],spikes:[],burns:[],mortars:[],orbitals:[],shells:[]};
@@ -5122,7 +5203,7 @@ function mgCompute(kind,key){
     if(!ex){const row=opts.filter(c=>c.y===3&&c.x>3).sort((a,b)=>b.x-a.x);ex=row[0]||opts[0];}
     let geo=previewGeom(kind,key,3,3,ex.x,ex.y,false);
     if(kind==='sk'&&key==='SWAP')geo={main:[{x:5,y:1}],sub:[],push:[]};
-    let extra=[];
+    const extra=geo.boosted||[];
     return {opts,ex,geo,wall,enemy,extra};
   }catch(e){return null;}
   finally{S=save;}
@@ -5130,8 +5211,8 @@ function mgCompute(kind,key){
 /* self / no-target skills & ULTs: only your own cell (plus what it touches) and a big tag saying what happens */
 const SELF_MG={
   ...Object.fromEntries(Object.entries(EXTRA_SKILLS).map(([key,d])=>[key,{
-    t:d.tag,c:d.cat==='妨害'?'#ff5680':'#52fcce',ring:['REPULSE','EMP','VENT'].includes(key),
-    hex:d.cat==='防御',...(d.cat==='妨害'&&key!=='EMP'?{enemy:{x:5,y:2},on:'enemy'}:{})
+    t:d.tag,c:d.cat==='妨害'?'#ff5680':'#52fcce',ring:['REPULSE','EMP','VENT','FLARE','VORTEX','CHIME'].includes(key),
+    hex:d.cat==='防御',...(d.cat==='妨害'&&!d.local?{enemy:{x:5,y:2},on:'enemy'}:{})
   }])),
   REWIND:{t:'↩',c:'#2dffa8',ghost:{x:1,y:4},arrow:[[3,3],[1,4]]},
   SHIELD:{t:'-24',c:'#3dffa0',hex:true},
@@ -5161,7 +5242,7 @@ function drawSelfMini(g,cs,key){
     g.fillStyle=col;g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-Math.cos(an-.5)*h,y1-Math.sin(an-.5)*h);g.lineTo(x1-Math.cos(an+.5)*h,y1-Math.sin(an+.5)*h);g.closePath();g.fill();};
   const dash=(c,col)=>{g.save();g.setLineDash([cs*.18,cs*.12]);g.strokeStyle=col;g.lineWidth=Math.max(1,cs*.08);g.strokeRect(c.x*cs+2,c.y*cs+2,cs-4,cs-4);g.restore();};
   if(d.zone)for(let y=d.zone.y-1;y<=d.zone.y+1;y++)for(let x=d.zone.x-1;x<=d.zone.x+1;x++){if(!inB(x,y))continue;g.fillStyle=hexA(d.c,.28);g.fillRect(x*cs+1,y*cs+1,cs-2,cs-2);dash({x,y},d.c);}
-  if(d.ring)for(const [dx,dy] of DIR8){const c={x:3+dx,y:3+dy};g.fillStyle=hexA(d.c,.12);g.fillRect(c.x*cs+1,c.y*cs+1,cs-2,cs-2);dash(c,hexA(d.c,.8));}
+  if(d.ring)for(const c of pulseCells({x:3,y:3},key,['CHIME','VORTEX'].includes(key)?2:1)){g.fillStyle=hexA(d.c,.12);g.fillRect(c.x*cs+1,c.y*cs+1,cs-2,cs-2);dash(c,hexA(d.c,.8));}
   if(d.wall){g.fillStyle='#3b62b8';g.fillRect(d.wall.x*cs+1,d.wall.y*cs+1,cs-2,cs-2);g.fillStyle='#8fb0ff';g.fillRect(d.wall.x*cs+1,d.wall.y*cs+1,cs-2,Math.max(1,cs*.18));}
   if(d.ray){g.save();g.setLineDash([cs*.2,cs*.14]);g.strokeStyle=d.c;g.lineWidth=Math.max(1.5,cs*.12);g.beginPath();g.moveTo(3.9*cs,3.5*cs);g.lineTo(7*cs,3.5*cs);g.stroke();g.restore();}
   if(d.ghost){g.fillStyle=hexA('#00f0ff',.25);g.fillRect(d.ghost.x*cs+1,d.ghost.y*cs+1,cs-2,cs-2);dash(d.ghost,'#00f0ff');}
@@ -5238,7 +5319,12 @@ function fmtNode(root,kind){
   for(const t of nodes){if(!/\d|相手|自分/.test(t.nodeValue))continue;const span=document.createElement('span');span.innerHTML=fmtNums(t.nodeValue,kind);t.replaceWith(...span.childNodes);}
 }
 /* katakana readings for every English name in the game */
-const KANA={ASSAULT:'アサルト',HEAVY:'ヘビー',GHOST:'ゴースト',ENGINEER:'エンジニア',
+const KANA={
+  CLEAVER:'クリーバー',BATON:'バトン',RAPTOR:'ラプター',SEVER:'セバー',FORK:'フォーク',DRIVER:'ドライバー',
+  GLINT:'グリント',DIODE:'ダイオード',HALO:'ヘイロー',TIDAL:'タイダル',CAGE:'ケージ',SNARE:'スネア',
+  MESH:'メッシュ',BRACE:'ブレイス',GROUND:'グラウンド',BOOST:'ブースト',FEINT:'フェイント',RELAY:'リレー',
+  DEGAUSS:'デガウス',LOCKON:'ロックオン',BRAND:'ブランド',FLARE:'フレア',VORTEX:'ボルテックス',CHIME:'チャイム',
+  ASSAULT:'アサルト',HEAVY:'ヘビー',GHOST:'ゴースト',ENGINEER:'エンジニア',
   'NEON BLADE':'ネオンブレード','TWIN TRIG':'ツイントリガー','BOLT RIFLE':'ボルトライフル','VOID SPIKE':'ヴォイドスパイク','CLUSTER B.':'クラスターボム',
   'PILE BNKR':'パイルバンカー','VORTEX DASH':'ボルテックスダッシュ','BLOOD SCY':'ブラッドサイス','RESONANCE':'レゾナンス','IMP KNUCKLE':'インパクトナックル',
   'SCATTER GUN':'スキャッターガン','INFERNO':'インフェルノ','SHOCK ROD':'ショックロッド','ARC MORTAR':'アークモーター',
@@ -5291,6 +5377,21 @@ function refreshLoadout(){
   $('mName').value=ED.pro?CFG.mech||'':'';
   store('build',{frame:CFG.frame,weapon:CFG.weapon,skills:CFG.skills,ult:CFG.ult,mech:CFG.mech||''});
 }
+function refreshStock(id){
+  const group=document.querySelector('[data-stock="'+id+'"]');
+  const filter=group.querySelector('[aria-pressed=true]').dataset.group;
+  const weapons=id==='cWeapons',items=weapons?ECHO_WEAPONS:ECHO_SKILLS;
+  const category=weapons?document.querySelector('#weaponFilter .active').dataset.cat:'';
+  let shown=0,owned=0;
+  for(const card of $(id).children){
+    const have=!card.classList.contains('unowned');
+    card.hidden=!!((category&&card.dataset.cat!==category)||card.dataset.noCounter||
+      (filter==='owned'&&!have)||(filter==='echo'&&!Object.hasOwn(items,card.dataset.k)));
+    if(!card.hidden){shown++;if(have)owned++;}
+  }
+  group.querySelector('output').textContent='所持 '+owned+' / '+shown;
+  $(id).nextElementSibling.hidden=shown>0;
+}
 function wireLoadout(){
   showTab(0);
   document.querySelectorAll('.loadout button').forEach(button=>{
@@ -5312,7 +5413,12 @@ function wireLoadout(){
   });
   document.querySelectorAll('#weaponFilter button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('#weaponFilter button').forEach(q=>q.classList.toggle('active',q===b));
-    document.querySelectorAll('#cWeapons button').forEach(q=>q.hidden=!!b.dataset.cat&&q.dataset.cat!==b.dataset.cat);
+    refreshStock('cWeapons');
+  });
+  document.querySelectorAll('[data-stock] button').forEach(b=>b.onclick=()=>{
+    const group=b.parentElement;
+    for(const q of group.querySelectorAll('button'))q.setAttribute('aria-pressed',q===b);
+    refreshStock(group.dataset.stock);
   });
   document.querySelectorAll('#slotPick button').forEach((b,i)=>b.onclick=()=>{skillSlot=i;refreshLoadout();});
   $('bPresets').onclick=()=>{$('presetPanel').hidden=!$('presetPanel').hidden;};
@@ -5531,6 +5637,14 @@ function submitPlan(){
 function onKey(e){
   if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
+  if($('gearBook').open){
+    if(['escape','i','arrowleft','arrowright'].includes(k)){
+      e.preventDefault();
+      if(k==='escape'||k==='i')BattleGuide.close();
+      else BattleGuide.open(k==='arrowleft'?0:1);
+    }
+    return;
+  }
   if(Supply.key(e,k)||Arcade.key(e,k))return;
   const overlay=document.querySelector('.ovl.show');
   if(overlay){
@@ -5551,6 +5665,7 @@ function onKey(e){
     if(k==='enter'){e.preventDefault();$(Arcade.refitting?'opStart':'bStart').click();}
     return;
   }
+  if(k==='i'){e.preventDefault();BattleGuide.open(0);return;}
   if(UI.replay){if(k==='escape')$('rbExit').click();return;}
   if(k==='escape'){if(UI.mode)exitMode();else $('bQuit').click();return;}
   if(!S||S.phase!=='plan'||UI.busy||S.over)return;
@@ -5606,7 +5721,7 @@ function wire(){
   const foldPanel=(panel,head,k)=>{const fi=head.querySelector('.fi');const set=f=>{panel.classList.toggle('folded',f);fi.textContent=f?'▸':'▾';if(!f&&$('log'))$('log').scrollTop=$('log').scrollHeight;};
     set(prefs[k]??DEF[k]);head.onclick=()=>{const f=!panel.classList.contains('folded');set(f);prefs[k]=f;savePrefs();};};
   foldPanel($('logPanel'),$('logHead'),'log');foldPanel($('keysPanel'),$('keysHead'),'keys');
-  document.querySelectorAll('#hud .hp').forEach(el=>el.addEventListener('click',()=>{$('hud').classList.toggle('detail');refreshHUD();layout();}));
+  BattleGuide.wire();
   wireLoadout();
   UI.threat=store('threat')!==false;$('bThreat').classList.toggle('on',UI.threat);
   $('bThreat').onclick=()=>{UI.threat=!UI.threat;if(!Arcade.training())store('threat',UI.threat);$('bThreat').classList.toggle('on',UI.threat);toast(UI.threat?'危険範囲を表示':'危険範囲を非表示');};

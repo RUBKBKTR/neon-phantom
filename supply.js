@@ -43,6 +43,7 @@ const Supply=(()=>{
         else card.removeAttribute('aria-label');
         card.title=locked?'装備ガチャで入手できます':'';
       }
+      refreshStock(id);
     }
   }
   let opening=null;
@@ -134,7 +135,7 @@ const Supply=(()=>{
       $('supplyList').hidden=!poolOpen;
       $('showPool').textContent=poolOpen?'排出一覧を閉じる　−':'排出一覧を見る　＋';
       $('showPool').setAttribute('aria-expanded',poolOpen);
-      $('supplyList').innerHTML=pool.map(k=>'<details><summary>'+def(k).name+'</summary><p>'+info(k)+'</p>'+traitBadges(def(k))+'</details>').join('');
+      $('supplyList').innerHTML=pool.map(k=>'<details><summary>'+def(k).name+(ECHO_WEAPONS[k]||ECHO_SKILLS[k]?'<small> 今回の追加</small>':'')+'</summary><p>'+info(k)+'</p>'+traitBadges(def(k))+'</details>').join('');
       $('supplyList').scrollTop=0;
     }
     panel.scrollTop=0;

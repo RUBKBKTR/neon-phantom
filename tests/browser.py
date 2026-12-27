@@ -27,12 +27,16 @@ def cell(page, x, y):
     return (rect["x"]+(x+.5)*size, rect["y"]+rect["height"]-(6.5-y)*size)
 
 
-def standalone(page):
+def standalone(page,zone=1):
     # Only the document is provided. Its CSS, illustrations, fonts and game
     # scripts must all work with the network disabled.
     page.context.set_offline(True)
     assert page.evaluate("""getComputedStyle(document.querySelector('.horizon')).backgroundImage.startsWith('url("data:image/png')""")
     assert page.evaluate("document.querySelector('#home img').naturalWidth > 0")
+    if zone==12:
+        page.evaluate("""store('career',{marks:Array(11).fill(7)});
+            store('armory',{items:['HALO','BOOST','GROUND'],tickets:1});
+            CFG={...CFG,weapon:'HALO',skills:['BOOST','GROUND']};""")
     for w,h in [(568,320),(320,568),(390,844),(768,1024),(1360,820)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.keyboard.press('Enter')
@@ -42,7 +46,18 @@ def standalone(page):
         page.keyboard.press('Escape')
     page.locator('#missionBtn').click()
     page.locator('#launch').click()
-    assert page.evaluate("S.zone===1 && S.tiles.length===3")
+    assert page.evaluate("S.zone")==zone
+    if zone==1:
+        assert page.evaluate("S.tiles.length===3")
+    else:
+        page.locator('#h0hp').click()
+        assert 'HALO' in page.locator('#gearRows').inner_text()
+        assert '威力20' in page.locator('#gearRows').inner_text()
+        page.keyboard.press('Escape')
+        page.locator('#h1hp').click()
+        assert 'TIDAL' in page.locator('#gearRows').inner_text()
+        assert 'DEGAUSS' not in page.locator('#gearRows').inner_html()
+        page.keyboard.press('Escape')
     page.evaluate("SPEED=45")
     for turn in range(25):
         if page.evaluate('S.over'):
@@ -60,6 +75,8 @@ def standalone(page):
     snapshot="[S.turn,S.units.map(u=>u.hp),store('career'),store('paints'),store('armory')]"
     outcome=page.evaluate(snapshot)
     assert outcome[2]['xp']>0
+    if zone==12:
+        assert page.evaluate("validReplay(LAST_REPLAY) && LAST_REPLAY.zone===12 && !validReplay({...LAST_REPLAY,v:12})")
     page.locator('#bWatch').click()
     page.evaluate('SPEED=45')
     page.locator('#result').wait_for(timeout=30000)
@@ -105,6 +122,10 @@ def arcade(page):
     page.locator('#bLoadout').click()
     page.locator('#missionBtn').click()
     assert page.locator('#route button:disabled').count()==5
+    assert page.locator('#chapterTwo').is_disabled()
+    page.locator('#comms').click()
+    assert page.locator('.sealed').is_visible() and page.locator('#nextLog').is_disabled()
+    page.locator('#consoleClose').click()
     page.locator('#refit').click()
     page.locator('#cStarters button').nth(1).click()
     page.locator('#opReturn').click()
@@ -154,15 +175,22 @@ def arcade(page):
     page.locator('#opStart').click()
     finish(1,6)
     assert page.evaluate("store('career').marks[0]===7 && store('career').xp===385")
-    for i in range(1,6):
+    for i in range(1,12):
+        assert page.locator('#arcResult .signal').is_visible()
         page.locator('#bRematch').click()
+        if i==6:
+            assert page.locator('#chapterTwo').get_attribute('aria-pressed')=='true'
+            page.locator('#comms').click()
+            page.locator('#previousLog').click()
+            assert '短く二度' in page.locator('.transcript').text_content()
+            page.locator('#consoleClose').click()
         page.locator('#launch').click()
         assert page.evaluate("Arcade.story() && S.units[1].ult===Arcade.stage.ult && S.units[1].skills.length===2")
         finish(1,5)
     page.locator('#bRematch').click()
     page.locator('#pilotBtn').click()
-    assert page.locator('.medal.won').count()==4
-    assert page.evaluate("store('armory').tickets===38 && store('career').win===7 && store('career').best===7 && store('career').marks.every(m=>m===7)")
+    assert page.locator('.medal.won').count()==7
+    assert page.evaluate("store('armory').tickets===68 && store('career').win===13 && store('career').best===13 && store('career').marks.every(m=>m===7)")
     page.close()
     print('Training, settings, campaign progression, records and collectible paints passed')
 
@@ -214,9 +242,10 @@ def supply(page):
     page.reload()
     assert page.evaluate("CFG.weapon==='NEON_BLADE' && CFG.skills.join()==='BLINK,BACKSTEP'")
     page.locator('#homeSupply').click()
-    assert '1/26' in page.locator('#supplyOdds').text_content()
+    assert '1/38' in page.locator('#supplyOdds').text_content()
     page.locator('#showPool').click()
-    assert page.locator('#supplyList details').count()==26
+    assert page.locator('#supplyList details').count()==38
+    assert page.locator('#supplyList summary small').count()==12
     page.locator('#draw5').click()
     page.locator('.received').first.wait_for()
     assert page.locator('.received').count()==5
@@ -246,7 +275,7 @@ def supply(page):
     page.locator('#set_motion').click()
     page.keyboard.press('Escape')
     page.locator('#freeBtn').click()
-    page.evaluate("Supply.grant(50)")
+    page.evaluate("Supply.grant(74)")
     page.locator('#loadSupply').click()
     page.evaluate("""() => {
       for(const tab of document.querySelectorAll('[data-pool]')){
@@ -257,10 +286,10 @@ def supply(page):
         }
       }
     }""")
-    assert page.evaluate("store('armory').tickets===4 && Supply.inventory().size===64")
+    assert page.evaluate("store('armory').tickets===4 && Supply.inventory().size===88")
     assert page.locator('#draw1').is_disabled()
     page.reload()
-    assert page.evaluate("Supply.inventory().size===64 && Supply.permitted(CFG)")
+    assert page.evaluate("Supply.inventory().size===88 && Supply.permitted(CFG)")
     assert page.evaluate("CFG.skills[1]") == skill
     # Simulate a full browser store with an older, readable local copy.
     assert page.evaluate("""() => {
@@ -350,10 +379,17 @@ def walls(page):
 
 
 def campaign_fields(page):
-    for zone in range(1,7):
-        page.evaluate("store('career',{marks:[7,7,7,7,7,0]})")
+    page.evaluate("store('career',{marks:[7,7,7,7,7,7]})")
+    page.locator('#missionBtn').click()
+    assert '07' in page.locator('#operationId').inner_text()
+    assert '18 / 36' in page.locator('#totalStars').inner_text()
+    page.reload()
+    for zone in range(1,13):
+        page.evaluate("store('career',{marks:Array(12).fill(7)})")
         page.locator('#missionBtn').click()
-        page.locator('#route button').nth(zone-1).click()
+        if zone<=6:
+            page.locator('#chapterOne').click()
+        page.locator('#route button').nth((zone-1)%6).click()
         assert page.locator('#sectorRule').inner_text()
         page.locator('#launch').click()
         assert page.evaluate("S.zone") == zone
@@ -366,7 +402,7 @@ def campaign_fields(page):
             assert '着弾範囲内' in page.locator('#hint').inner_text()
         page.reload()
     page.close()
-    print('All six mission layouts, live hazard effects, tracking damage and warnings passed')
+    print('All twelve mission layouts, live hazard effects, tracking damage and warnings passed')
 
 
 def attributes(page):
@@ -374,7 +410,22 @@ def attributes(page):
     page.locator('[data-tab="2"]').click()
     skills=page.locator('#cSkills')
     assert skills.locator('.resistTag').count()==0
-    assert skills.locator('.affinities').count()==34
+    assert skills.locator('.affinities').count()==46
+    page.locator('#panel2 [data-group="echo"]').click()
+    assert skills.locator('.card:visible').count()==12
+    page.select_option('#counterTarget','GLINT')
+    assert 'このターン1回 −18' in skills.locator('[data-k="MESH"] .counterNote').text_content()
+    assert skills.locator('[data-k="GROUND"]').is_hidden()
+    page.locator('#clearCounter').click()
+    page.locator('#panel2 [data-group="owned"]').click()
+    assert skills.locator('.card:visible').count()==11
+    page.locator('#panel2 [data-group="all"]').click()
+    page.locator('[data-tab="1"]').click()
+    page.locator('#panel1 [data-group="echo"]').click()
+    assert page.locator('#cWeapons .card:visible').count()==12
+    page.locator('[data-cat="近接"]').first.click()
+    assert page.locator('#cWeapons .card:visible').count()==4
+    page.locator('[data-tab="2"]').click()
     page.select_option('#counterTarget','RESONANCE')
     aegis=skills.locator('[data-k="AEGIS"]')
     assert aegis.is_visible() and skills.locator('[data-k="MELT"]').is_hidden()
@@ -388,11 +439,11 @@ def attributes(page):
     page.select_option('#counterTarget','FORTIFY')
     assert '壁解除' in skills.locator('[data-k="MELT"] .counterNote').text_content()
     page.locator('#clearCounter').click()
-    assert skills.locator('.card:visible').count()==34
+    assert skills.locator('.card:visible').count()==46
     page.evaluate("""RIVAL={...CFG,weapon:'QUAKE',name:'TEST'}; startBattle(); SPEED=15;
         S.map.forEach(r=>r.fill(0)); Object.assign(S.units[1],{x:3,y:6});
         syncVisualPositions(); refreshAll(); aiPlan=()=>[{type:'attack',rx:-3,ry:0}];""")
-    page.locator('#h0hp').click()
+    page.locator('#hud .p0 .hpmore').click()
     rival=page.locator('#h1eq').text_content()
     assert '遠隔・波動・衝撃' in rival and 'AEGIS' not in rival, rival
     page.locator('#bExec').click()
@@ -415,6 +466,51 @@ def attributes(page):
         assert page.locator('#bExec').bounding_box()['y']<h
     page.close()
     print('Attribute counters, loadout, hidden skills, HUD and active-only mitigation passed')
+
+
+def inspect_gear(page):
+    page.evaluate("""RIVAL={...CFG,frame:'ASSAULT',name:'DUMMY',weapon:'HALO',
+        skills:['CHIME','LOCKON'],ult:'OVERDRIVE'};
+      startBattle({seed:81,pilot:{frame:'ENGINEER',weapon:'GLINT',skills:['GROUND','BOOST'],ult:'ORBITAL_STRIKE'}});
+      SPEED=20; aiPlan=()=>[{type:'skill',slot:0,key:'CHIME',rx:0,ry:0}];
+      S.map.forEach(row=>row.fill(0));refreshAll()""")
+    page.locator('#bSk1').click()
+    before=page.evaluate("JSON.stringify([UI.plan,stateHash()])")
+    page.locator('#h0hp').click()
+    details=page.locator('#gearRows')
+    assert details.is_visible() and page.evaluate('UI.pausedMs>0')
+    assert details.locator('canvas').count()==4
+    assert all(word in details.inner_text() for word in ['GLINT','威力 27','射程 6','GROUND','BOOST','予約済み','STRIKE'])
+    page.locator('#gearBook [data-side="1"]').click()
+    assert details.locator('.secret').count()==3
+    assert details.locator('canvas').count()==1 and 'HALO' in details.inner_text()
+    assert all(word not in details.inner_html() for word in ['CHIME','LOCKON','OVERDRIVE'])
+    page.keyboard.press('Escape')
+    assert page.evaluate('UI.pausedMs===null') and page.evaluate("JSON.stringify([UI.plan,stateHash()])")==before
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
+    page.locator('#hud .p1 .inspect').click()
+    assert details.locator('.secret').count()==2
+    assert 'LOCKON' not in details.inner_html() and 'OVERDRIVE' not in details.inner_html()
+    assert all(word in details.inner_text() for word in ['CHIME','残りCD 4','T01','自機の対策','GROUND'])
+    for w,h in [(320,568),(568,320),(390,844),(1360,820)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        assert page.evaluate("""['gearRows','gearBook'].every(id=>$(id).scrollWidth<=$(id).clientWidth)
+          && $('gearRows').clientHeight>90 && $('gearClose').getBoundingClientRect().top>=0""")
+    page.keyboard.press('ArrowLeft')
+    assert 'GLINT' in details.inner_text()
+    page.locator('#gearClose').click()
+    page.keyboard.press('i')
+    assert details.is_visible()
+    page.keyboard.press('i')
+    assert not details.is_visible()
+    page.evaluate("""S.units[1].gauge=100;aiPlan=()=>[{type:'ult',key:'OVERDRIVE',rx:0,ry:0}];refreshAll()""")
+    page.locator('#bExec').click()
+    page.wait_for_function("S.turn===3 && S.phase==='plan' && !UI.busy")
+    page.locator('#h1hp').click()
+    assert 'OVERDRIVE' in details.inner_text() and 'LOCKON' not in details.inner_html()
+    page.close()
+    print('Live gear details, hidden slots, skill and ultimate reveals, counter notes, controls and CPU pause passed')
 
 
 def cpu(page):
@@ -491,7 +587,7 @@ def cpu(page):
     assert page.locator('#result').get_attribute('data-outcome')=='win'
     assert page.locator('#survivors .rival b').inner_text().startswith('0 / ')
     assert page.evaluate("!$('versus').classList.contains('enter')")
-    assert page.evaluate("LAST_REPLAY.v===12 && validReplay({...LAST_REPLAY,v:11}) && validReplay({...LAST_REPLAY,v:10}) && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
+    assert page.evaluate("LAST_REPLAY.v===13 && validReplay({...LAST_REPLAY,v:12}) && validReplay({...LAST_REPLAY,v:11}) && validReplay({...LAST_REPLAY,v:10}) && validReplay({...LAST_REPLAY,v:9}) && validReplay({...LAST_REPLAY,v:7}) && validReplay({...LAST_REPLAY,v:8}) && !validReplay({...LAST_REPLAY,t:[[]]})")
     page.locator('#bWatch').click()
     assert page.evaluate("UI.replay && store('career').win===1")
     page.locator('#rbExit').click()
@@ -592,6 +688,11 @@ def online(host, guest):
         page.wait_for_function('NET.on && S.turn===1')
         page.evaluate('SPEED=10')
     assert host.evaluate("NET.deadline>Date.now()")
+    deadline=host.evaluate("NET.deadline")
+    host.locator('#h1hp').click()
+    assert '進行中' in host.locator('#gearTime').inner_text()
+    assert host.evaluate('UI.pausedMs===null && NET.deadline')==deadline
+    host.keyboard.press('Escape')
     host.locator('#bHelp2').click()
     assert host.evaluate("UI.pausedMs===null")
     host.keyboard.press('Escape')
@@ -640,6 +741,7 @@ if __name__ == '__main__':
             return page
 
         presentation(load(browser.new_context()))
+        inspect_gear(load(browser.new_context()))
         attributes(load(browser.new_context()))
         predict_move(load(browser.new_context()))
         predict_move(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
@@ -656,5 +758,6 @@ if __name__ == '__main__':
         online(load(tabs),load(tabs))
         tabs.close()
         standalone(load(browser.new_context(),False,True))
+        standalone(load(browser.new_context(),False,True),12)
         browser.close()
         assert not errors,errors[:5]

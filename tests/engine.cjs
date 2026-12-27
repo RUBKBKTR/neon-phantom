@@ -13,7 +13,7 @@ const rules = new Function('assert', [
   part('function moveCells(', 'function enterMode('),
   part('function randomCfg(', 'function cpuLevel()'),
   part('function encAct(', 'function recTurn('),
-  edgeCases.toString(), balanceCases.toString(), expansionCases.toString(), attributeCases.toString(), testRules.toString(), 'edgeCases();balanceCases();expansionCases();attributeCases();testRules()'
+  edgeCases.toString(), balanceCases.toString(), expansionCases.toString(), chapterTwoCases.toString(), attributeCases.toString(), testRules.toString(), 'edgeCases();balanceCases();expansionCases();chapterTwoCases();attributeCases();testRules()'
 ].join('\n'));
 rules(assert);
 
@@ -238,8 +238,8 @@ function expansionCases(){
     newMatch(1,{...pilot,weapon},pilot,{zone});
     S.map.forEach(r=>r.fill(0));
   };
-  assert.equal(Object.keys(WEAPONS).length,30);
-  assert.equal(Object.keys(SKILLS).length,34);
+  assert.equal(Object.keys(WEAPONS).length,42);
+  assert.equal(Object.keys(SKILLS).length,46);
   for(const [key,w] of Object.entries(WEAPONS)){
     ready(key);
     const n=w.tgt==='lob3'?3:w.tgt==='lob'?2:1;
@@ -299,7 +299,115 @@ function expansionCases(){
     if(zone===5)assert.ok(S.decoys[1]);
     if(zone===6)assert.equal(dealDamage(enemy,10,{side:0,atk:true}),18);
   }
-  console.log('All 30 weapons target and damage WALL GEN. New skills and six campaign fields passed');
+  console.log('All 42 weapons target and damage WALL GEN. New skills and six campaign fields passed');
+}
+
+function chapterTwoCases(){
+  const pilot={frame:'ASSAULT',weapon:'GLINT',skills:['BOOST','RELAY'],ult:'OVERDRIVE'};
+  const fresh=(skills=pilot.skills,weapon=pilot.weapon,zone=0)=>{
+    newMatch(7,{...pilot,skills,weapon},pilot,{zone});
+    S.map.forEach(r=>r.fill(0));
+    Object.assign(S.units[0],{x:2,y:3,sx:2,sy:3});
+    Object.assign(S.units[1],{x:4,y:3,sx:4,sy:3});
+    return S.units;
+  };
+  const use=(u,i=0)=>doSkill(u,{key:u.skills[i].key,slot:i,rx:0,ry:0});
+  const next=()=>{endTurn();startTurn();};
+  const shot={side:1,atk:true,effect:WEAPONS.GLINT};
+  const hit=(u,x,y=0)=>doAttack(u,{rx:x,ry:y});
+  for(const [key,w,miss] of [['MESH','GLINT','RAPTOR'],['GROUND','CAGE','BATON'],['BRACE','BATON','TIDAL']]){
+    const [a]=fresh([key,'BOOST']),src={...shot,effect:WEAPONS[w]};
+    assert.equal(counterFor(SKILLS[key],WEAPONS[miss]),'');
+    assert.equal(dealDamage(a,25,src),25);
+    use(a);
+    assert.equal(dealDamage(a,25,{...shot,effect:WEAPONS[miss]}),25);
+    assert.equal(dealDamage(a,25,src),25-SKILLS[key].guard);
+    assert.equal(dealDamage(a,25,src),25);
+    const [c]=fresh([key,'BOOST']);use(c);next();
+    assert.equal(dealDamage(c,25,src),25);
+  }
+  for(const [weapon,main,sub] of [['CLEAVER',5,0],['BATON',4,0],['FORK',5,0],['HALO',1,16],
+    ['SNARE',5,0],['CAGE',9,0],['TIDAL',5,0]]){
+    fresh();
+    const g=previewGeom('atk',weapon,2,3,3,3,false);
+    assert.equal(g.main.length,main,weapon);
+    assert.equal(g.sub.length,sub,weapon);
+  }
+  for(const [key,power] of [['RAPTOR',32],['SEVER',50],['GLINT',39],['SNARE',27],['HALO',20],['DIODE',23],['DRIVER',20]]){
+    const [a,b]=fresh(pilot.skills,key);
+    a.moveDist=2;b.gauge=40;
+    if(key==='RAPTOR'||key==='SEVER')b.x=3;
+    if(key==='SEVER')b.mesh=true;
+    if(key==='GLINT')S.map[3][3]=1;
+    if(key==='HALO')b.x=5;
+    hit(a,1);
+    assert.equal(b.maxHp-b.hp,power,key);
+    if(key==='DRIVER')assert.equal(b.x,5);
+    if(key==='DIODE')assert.equal(b.gauge,40+Math.round(power*G_TAKEN)-8);
+  }
+  {
+    const [a,b]=fresh(['BRAND','LOCKON']);
+    use(a);use(a,1);cleanse(b,SKILLS.PURGE);endOfSteps();
+    assert.equal(b.hp,b.maxHp);assert.ok(!b.lockedTurn);
+  }
+  for(const move of [false,true]){
+    const [a,b]=fresh(['BRAND','LOCKON']);
+    use(a);use(a,1);
+    if(move)b.x++;
+    endOfSteps();
+    assert.equal(b.maxHp-b.hp,move?0:22);
+    assert.equal(dealDamage(b,20,{...shot,side:0}),32);
+    assert.equal(dealDamage(b,20,{...shot,side:0}),20);
+  }
+  {
+    const [a]=fresh();S.map[3][3]=1;
+    const initial=a.gauge;
+    use(a);use(a,1);
+    assert.equal(a.gauge,initial+12);assert.equal(a.skills[0].cd,2);
+    next();assert.equal(a.mv,7);assert.equal(a.ap,9);
+    next();assert.equal(a.mv,5);
+  }
+  for(const hurt of [false,true]){
+    const [a]=fresh(['FEINT','BOOST']);use(a);
+    if(hurt)dealDamage(a,1,shot);
+    next();assert.equal(a.ap,hurt?8:11);
+  }
+  {
+    const [a,b]=fresh(['DEGAUSS','BOOST']);b.feint=true;
+    const g=a.gauge;use(a);assert.ok(!b.feint);assert.equal(a.gauge,g+18);
+  }
+  {
+    const [a,b]=fresh(['CHIME','VORTEX']);use(a);use(a,1);
+    assert.equal(b.x,3);assert.equal(b.maxHp-b.hp,28);
+  }
+  {
+    const [a,b]=fresh(['FLARE','BOOST']);use(a);
+    assert.equal(S.burns.length,8);b.x=3;
+    endOfSteps();assert.equal(b.maxHp-b.hp,8);assert.equal(a.maxHp,a.hp);
+    next();endOfSteps();assert.equal(b.maxHp-b.hp,16);
+    next();assert.equal(S.burns.length,0);
+  }
+  for(let id=7;id<=12;id++){
+    const [a,b]=fresh(pilot.skills,pilot.weapon,id);
+    S.turn=id===11?2:3;b.hp=Math.floor(b.maxHp/2);
+    const gauge=b.gauge;fieldStart();
+    assert.ok(S.tiles.length&&S.awake);
+    if(id===7)assert.ok(b.anchor);
+    if(id===8)assert.equal(b.gauge,gauge+35);
+    if(id===9)assert.ok(b.overclock);
+    if(id===10)assert.ok(b.shield);
+    if(id===11){assert.ok(b.brace);assert.ok(!onTile(S.tiles,a));}
+    if(id===12){assert.equal(b.gauge,gauge+15);assert.ok(onTile(S.tiles,{x:2,y:3}));}
+    Object.assign(a,S.tiles[0]);
+    const old=a.gauge,y=a.y;
+    assert.equal(!!fieldDanger(a),id!==8);
+    fieldEnd();
+    if(id===7)assert.equal(a.y,y+1);
+    if(id===8)assert.equal(a.gauge,old+18);
+    else if(id===9)assert.equal(a.nextApMod,-2);
+    else assert.equal(a.maxHp-a.hp,SECTORS[id-1].power);
+  }
+  console.log('Chapter II geometry, delayed effects, active guards and six new field rules passed');
 }
 
 function attributeCases(){

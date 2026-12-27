@@ -586,3 +586,78 @@
 @media(max-width:365px){
  .loadout .lo b{font:400 12px/1 var(--fv)}
 }
+
+/* Chapter selection and the recovered radio archive */
+#chapters,#chapters button,.transcript nav,.sealed{display:flex;align-items:center}
+#chapters{gap:10px;margin:14px 0}
+#chapters button,.transcript button{gap:9px;justify-content:center;font:700 14px var(--jp);color:#bdd0f0;background:#122445;border:1px solid #465b7a;padding:9px 18px;min-height:40px}
+#chapters span{font-size:12px;color:#91afda}
+#chapters [aria-pressed=true],#chapters button:enabled:hover,.transcript button:enabled:hover{background:#123958;border-color:var(--ice);color:white}
+#chapters [aria-pressed=true] span,.transcript b,.arcResult .signal b{color:var(--ice)}
+#chapters button:disabled,.transcript button:disabled{opacity:.58}
+#comms{margin-left:auto}
+#comms .symbol{width:18px;height:18px;color:var(--ice)}
+#chapters+.operations{margin-top:0}
+#harbor{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}
+.sea .targetSky:after{background:linear-gradient(90deg,#070c22fa,#070e28c9 36%,transparent 62%),linear-gradient(0deg,#070e289e,transparent 50%)}
+#consoleContent .transcript p{font-size:15px;color:#e1eeff;margin:10px 0 0}
+.transcript section,.arcResult .signal,.sealed{padding:14px;background:#152949;border-left:2px solid var(--ice);margin-bottom:15px}
+.transcript section:nth-child(2){background:#222441;border-color:var(--y)}
+.transcript section:nth-child(2) b{color:var(--y)}
+.transcript small{color:#b7c4e1;margin-right:15px}
+.sealed{background:#0f172c;border-color:#3a4d73;font-size:13px;gap:9px;color:#a5b6db}
+.transcript nav{justify-content:space-between;font-size:13px}
+.transcript button{padding-inline:10px;font-size:13px}
+.arcResult .signal{padding:8px 12px;color:#e1eeff;margin:8px 0}
+.arcResult .signal b{display:block;font-size:12px}
+@media(max-width:760px){
+ #chapters{gap:5px;margin:9px 0}
+ #chapters button{font-size:12px;gap:4px;flex:1 0 auto;padding:5px 3px;min-height:36px}
+ #chapters span{font-size:10px}
+ #comms .symbol{width:14px}
+ .opCenter .briefInfo{padding-block:12px}
+}
+@media(max-height:800px) and (min-width:761px){
+ .opCenter{padding-top:12px}
+ .opCenter .pageTop{padding-bottom:10px}
+ #chapters{margin:10px 0}
+ .targetCard{min-height:clamp(180px,30vh,230px)}
+ .briefInfo{padding-block:14px}
+ #medals{margin:10px 0;padding:9px 0}
+}
+@media(max-height:670px) and (max-width:529px){
+ #chapters{margin:6px 0}
+ #chapters button{min-height:31px;padding-block:3px;font-size:11px}
+ .opCenter .pageTop{padding-bottom:6px}
+ .opCenter .briefInfo{padding-block:8px}
+ .opCenter .pair{margin-top:6px}
+ #route button{padding-block:3px}
+ #operationStory{font-size:11px}
+ .callsign{padding-block:8px}
+ #comms .symbol{display:none}
+}
+@media(max-height:540px) and (min-width:530px){
+ .opCenter{position:relative;padding-top:5px}
+ .opCenter .pageTop{padding-bottom:4px}
+ #campaignTitle{display:none}
+ #stageSupply{margin-left:auto}
+ #totalStars{margin-left:0}
+ #chapters{position:absolute;top:5px;left:45px;margin:0;gap:5px}
+ #chapters button{padding:3px 7px;min-height:32px;font-size:11px;gap:5px}
+ #chapters span{font-size:10px}
+ #comms .symbol{display:none}
+ #chapters+.operations{margin-top:5px}
+ .opCenter .briefInfo{padding-block:5px}
+ .targetCard{min-height:0}
+}
+.stock{display:flex;align-items:center;gap:6px;margin:8px 0 12px}
+.stock button{font-size:12px;padding:6px 12px;min-height:34px;color:#b9cde9;background:#112143;border:1px solid #36567b}
+.stock button[aria-pressed=true],.stock button:hover{background:#16384d;border-color:#24ddfa;color:#86f8ff}
+.stock output{margin-left:auto;font-size:12px;color:#b5cbef;white-space:nowrap}
+.emptyStock{font-size:13px;padding:18px 5px;color:#b5cbef}
+#supplyList summary small{font:700 11px var(--jp);color:#59ffcf;margin-left:4px}
+@media(max-width:460px){
+ .stock{gap:4px}
+ .stock button{padding:4px 7px;font-size:11px}
+ .stock output{font-size:10px}
+}

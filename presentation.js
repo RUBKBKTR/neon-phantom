@@ -280,3 +280,106 @@ const Presentation=(()=>{
   }
   return {prepare,intro,verdict,wire,portrait,tracks,markers,number,drawNumber,impact,ribbon};
 })();
+
+// Match inspection never reads the opponent's pending plan. A skill becomes
+// public in doSkill, after the silence and cooldown checks have passed.
+const BattleGuide=(()=>{
+  let side=0,last='',phase='';
+  function card(kind,key,label,state){
+    if(!key)return '<section class="secret"><span>'+label+'</span><b>???</b>未使用のため非公開</section>';
+    const u=S.units[side],weapon=kind==='atk',skill=kind==='sk';
+    const def=weapon?weaponFor(u):skill?skillFor(key):ultFor(key);
+    const info=weapon?weaponInfo(def,u.frame,S.version):def;
+    const stats=['消費 '+(def.ap||0)+' BIT'];
+    if(weapon)stats.push('威力 '+info.hit,def.rtag);
+    if(skill)stats.push('CD '+def.cd);
+    if(def.range)stats.push('射程 '+(def.range>=99?'∞':def.range));
+    const answers=[];
+    if(side&&S.version>=12)for(const sk of S.units[0].skills){
+      const own=skillFor(sk.key),counter=counterFor(own,def);
+      if(counter)answers.push(own.name+' '+counter);
+    }
+    return '<section><canvas aria-label="範囲の例" width="168" height="168" data-kind="'+kind+'" data-item="'+key+'"></canvas>'+
+      '<div><h3><small>'+label+'</small>'+rb(def.name)+'<em>'+state+'</em></h3>'+
+      '<div class="gearStats">'+stats.map(s=>'<span>'+s+'</span>').join('')+'</div>'+
+      '<p>'+fmtNums(info.desc,kind)+'</p>'+(S.attributes?traitBadges(def):'')+
+      (answers.length?'<p class="answer">自機の対策　'+answers.join('　/　')+'</p>':'')+'</div></section>';
+  }
+  function clock(left){
+    const msg=NET.on&&left!=null?'残り '+left+' 秒　進行中':S.phase==='exec'?'行動中':S.phase==='wait'?'待機中':pauseMessage();
+    if($('gearTime').textContent!==msg)$('gearTime').textContent=msg;
+  }
+  function update(){
+    if(!$('gearBook').open)return;
+    if(!S||S.over||UI.screen!=='game'||(NET.on&&phase!==S.phase)){close();return;}
+    const u=S.units[side],f=FRAMES[u.frame],rows=$('gearRows');
+    const known=k=>!side||u.revealed.includes(k);
+    const skills=u.skills.map(sk=>known(sk.key)?sk:null);
+    const stamp=[side,S.turn,u.gauge,u.ultUsed,u.silencedTurn,...skills.map(sk=>sk?sk.key+'/'+sk.cd+'/'+sk.usedTurn:'?')].join('|');
+    if(stamp===last)return;
+    last=stamp;
+    const oldScroll=rows.scrollTop;
+    let text=S.version>=12?'<p class="frameNote"><b>'+f.passive+'</b> '+f.pdesc+'</p>':'';
+    text+=card('atk',u.weapon,'武器',weaponFor(u).cat);
+    skills.forEach((sk,i)=>{
+      let state='';
+      if(sk){
+        if(sk.usedTurn===S.turn)state='使用済み';
+        else if(u.silencedTurn===S.turn)state='封印中';
+        else if(sk.cd)state='残りCD '+sk.cd;
+        else if(!side&&S.phase==='plan'&&!UI.replay){
+          const st=skillState(i);
+          state=st.ok?'予約可':st.why;
+        }else state='CD解消';
+        if(side&&sk.usedTurn!==S.turn)state='T'+pad2(sk.usedTurn)+' 使用 · '+state;
+      }
+      text+=card('sk',sk?.key,'スキル '+(i+1),state);
+    });
+    text+=card('ult',known('ULT')?u.ult:null,'必殺技',u.ultUsed?'使用済み':u.gauge+'%');
+    rows.innerHTML=text;
+    for(const cv of rows.querySelectorAll('canvas'))drawMini(cv,cv.dataset.kind,cv.dataset.item);
+    rows.scrollTop=oldScroll;
+  }
+  function open(index){
+    if(!S||S.over||UI.screen!=='game')return;
+    const book=$('gearBook');
+    if(!book.open){
+      phase=S.phase;
+      book.showModal();book.classList.add('show');
+      syncPause();refreshClock();
+    }
+    side=index;last='';
+    for(const b of book.querySelectorAll('[data-side]')){
+      const n=Number(b.dataset.side);
+      b.setAttribute('aria-pressed',n===side);
+      b.querySelector('b').textContent=S.units[n].frame;
+      Presentation.portrait(b.querySelector('canvas'),n,n?-1:1);
+    }
+    $('gearRows').scrollTop=0;
+    update();
+  }
+  function close(){
+    const book=$('gearBook');
+    if(!book.open)return;
+    book.close();book.classList.remove('show');
+    $('gearRows').replaceChildren();last='';
+    syncPause();
+  }
+  function wire(){
+    document.querySelectorAll('#hud .hp').forEach((el,i)=>{
+      el.addEventListener('click',e=>{
+        if(e.target.closest('.hpmore')){
+          const expanded=$('hud').classList.toggle('detail');
+          for(const b of document.querySelectorAll('.hpmore'))b.setAttribute('aria-expanded',expanded);
+          refreshHUD();layout();
+        }else open(i);
+      });
+    });
+    const book=$('gearBook');
+    for(const b of book.querySelectorAll('[data-side]'))b.onclick=()=>open(Number(b.dataset.side));
+    $('gearClose').onclick=close;
+    book.oncancel=e=>{e.preventDefault();close();};
+    book.onclick=e=>{if(e.target===book)close();};
+  }
+  return {wire,open,close,update,clock};
+})();

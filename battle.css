@@ -257,3 +257,67 @@
  #hud .who{font-size:7px}
  #hud .fname{font-size:12px}
 }
+
+/* Read-only equipment inspection, independent of targeting and the plan. */
+#hud .hudFoot{display:flex;align-items:center;gap:3px;margin-top:3px}
+#hud .inspect,#hud .hpmore{font:700 10px/1.2 var(--jp);color:#bef1ff;min-height:19px;white-space:nowrap}
+#hud .inspect{color:#bff8ff;flex:none;letter-spacing:.03em;padding:2px 4px;background:#00d4ff17;border:1px solid #00eaff42}
+#hud .p1 .inspect{color:#ffd2e7;background:#ff589510;border-color:#ff589550}
+#hud .hpmore{position:static;pointer-events:auto;flex:none;width:18px;color:var(--team);font-size:14px}
+#hud .hudFoot .tags{flex:1;min-width:0;margin:0}
+#hud .hudFoot button:hover{background:#42669b66;color:#fff}
+#gearBook{border:none;width:100%;height:100%;max-width:none;max-height:none;color:var(--txt);font:500 14px/1.4 var(--jp);padding:12px}
+#gearBook::backdrop{background:#0407134d}
+.dossier{display:flex;flex-direction:column;width:min(610px,100%);max-height:100%;background:linear-gradient(125deg,#142644,#090e24);border:1px solid #486088;clip-path:var(--notch);border-top:2px solid #23e5f7}
+.dossier header,.dossier nav,.dossier nav button,#gearRows h3,.gearStats{display:flex;align-items:center}
+.dossier header{padding:5px 16px;gap:16px;background:#0a132b}
+#gearHeading{font-size:18px;letter-spacing:.06em;flex:none}
+#gearTime{font-size:12px;color:#ffdf79}
+#gearClose{font:400 26px/1 sans-serif;width:36px;height:36px;flex:none;margin-left:auto;background:#172745}
+.dossier nav{padding:12px 15px;gap:8px}
+.dossier nav button{flex:1;min-width:0;gap:12px;font-size:12px;color:#acc0e0;text-align:left;background:#0e1931;border:1px solid #445978}
+.dossier nav b{display:block;font:900 14px var(--fo);color:white;letter-spacing:.04em}
+.dossier nav canvas{width:62px;image-rendering:pixelated}
+.dossier nav [aria-pressed=true]{background:linear-gradient(115deg,var(--ink),#101a33);color:white;border-color:var(--team);box-shadow:inset 0 -2px var(--team)}
+.dossier button:hover{filter:brightness(1.25)}
+#gearRows{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 15px 2px;scrollbar-color:#3c699a #0a1228;min-height:0}
+#gearRows .frameNote{font-size:13px;color:#d2e3ff;margin:0 2px 10px}
+.frameNote b{font:800 11px var(--fo);color:var(--ice);margin-right:6px}
+#gearRows section{display:flex;gap:14px;align-items:center;background:#0b1631de;border:1px solid #33476b;margin-bottom:7px;padding:11px}
+#gearRows canvas{width:84px;background:#071027;box-shadow:0 0 0 1px #344b6d;flex:none}
+#gearRows section>div{flex:1;min-width:0}
+#gearRows h3{gap:7px;font:900 15px/1.25 var(--fo);color:white;flex-wrap:wrap}
+#gearRows h3 small,#gearRows em,#gearRows .secret{font:700 12px var(--jp);color:#96afda}
+#gearRows em{margin-left:auto;color:#80ebda}
+#gearRows .secret{padding:13px 16px;color:#9aaed0}
+#gearRows .secret b{letter-spacing:.18em;font:900 15px var(--fo);color:#b9caf1}
+.gearStats{font-size:12px;color:#ffdf78;flex-wrap:wrap;gap:0 12px;margin:4px 0 2px}
+#gearRows .affinities{display:flex;flex-wrap:wrap;margin:5px 0 0}
+#gearRows .answer{font-size:12px;color:#76ffce;margin-top:6px}
+.dossier footer{padding:9px 15px;border-top:1px solid #283e64;color:#bcd0ee;font-size:12px}
+@media(max-width:520px),(max-height:560px){
+ #gearBook{padding:7px}
+ .dossier header{gap:10px;padding:4px 10px}
+ #gearHeading{font-size:15px}
+ #gearTime{font-size:11px}
+ .dossier nav{padding:7px}
+ .dossier nav button{gap:5px;font-size:10px}
+ .dossier nav canvas{width:44px}
+ .dossier nav b{font-size:11px}
+ #gearRows{padding-inline:7px;font-size:13px}
+ #gearRows .frameNote{font-size:12px}
+ #gearRows section{gap:9px;padding:9px}
+ #gearRows canvas{width:clamp(49px,14vw,66px)}
+ #gearRows h3{font-size:13px;gap:4px}
+ .gearStats,#gearRows em,#gearRows h3 small{font-size:11px}
+ #gearRows .secret{font-size:11px}
+ .dossier footer{font-size:11px;padding:6px 8px}
+}
+@media(max-height:540px){
+ .dossier header{padding-block:0}
+ .dossier nav{padding-block:4px}
+ .dossier nav canvas{width:34px}
+ .dossier footer{padding-block:3px}
+ #gearRows section{padding-block:7px}
+ #hud .inspect,#hud .hpmore{min-height:16px;padding-block:1px}
+}

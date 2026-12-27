@@ -35,7 +35,53 @@ const Arcade=(()=>{
       tip:'壁際では共振波が強くなる。HUNTを受けたら、開始位置から2マス以上離れて終えよう。'},
     {zone:'夜明けの中枢',name:'PHANTOM',level:'HARD',seed:85685,frame:'ASSAULT',weapon:'TRIDENT',skills:['AEGIS','REFLECT'],ult:'COUNTER_RUSH',tone:'NEGATIVE',turns:12,hp:25,
       story:'火の海の向こう、最後の端末が起動する。防衛網の本体を停止させ、街に朝を取り戻せ。',
-      tip:'3方向の射撃を壁でかわそう。敵の必殺ゲージが満ちたら、反撃を警戒して間合いを取ろう。'}
+      tip:'3方向の射撃を壁でかわそう。敵の必殺ゲージが満ちたら、反撃を警戒して間合いを取ろう。'},
+    {zone:'逆潮の水門',name:'TUG',level:'NORMAL',seed:90243,frame:'HEAVY',weapon:'DRIVER',skills:['GROUND','VORTEX'],ult:'GIGA_CANNON',tone:'AQUA',turns:10,hp:30,
+      story:'朝の港で、相棒の空の機体が鳴った。短く二度、長く一度。ナギが沖から君を呼んでいる。',
+      tip:'水路に押し込まれる前に射線を外そう。ANCHORで流れと押し出しを無効化できる。'},
+    {zone:'浮標群',name:'LUMEN',level:'HARD',seed:38841,frame:'GHOST',weapon:'RAPTOR',skills:['BOOST','FEINT'],ult:'PHANTOM_MIRAGE',tone:'VIPER',turns:9,hp:35,
+      story:'海図から消えた人工島に、まだ人がいる。消灯したブイに一つずつ電気を通し、島への航路を描け。',
+      tip:'2マス走った後の爪は強烈。ブイを先取りし、接近に合わせて必殺技を使おう。'},
+    {zone:'海底送電路',name:'COIL',level:'HARD',seed:69186,frame:'ENGINEER',weapon:'GLINT',skills:['MESH','RELAY'],ult:'ORBITAL_STRIKE',tone:'VIOLET',turns:11,hp:30,
+      story:'停電の夜、街の電力は島の排水ポンプに流れていた。送電路を守る機体の奥で、ポンプの音が一つ止まる。',
+      tip:'GLINTは壁を抜けると威力が12上がる。壁の陰を避け、射線の斜め外へ動こう。'},
+    {zone:'第八乾ドック',name:'CAISSON',level:'HARD',seed:77086,frame:'HEAVY',weapon:'CLEAVER',skills:['BRACE','FLARE'],ult:'IRON_WALL',tone:'CRIMSON',turns:12,hp:25,
+      story:'ドックの救難艇には定員38名と書いてある。乗船名簿は37名。最後の一行だけ、油で黒く塗られていた。',
+      tip:'2マス以上離れて外周の一つ内側へ。必殺技が点灯したら反射を警戒しよう。'},
+    {zone:'残響回廊',name:'SIREN',level:'HARD',seed:99600,frame:'GHOST',weapon:'HALO',skills:['BRAND','CHIME'],ult:'STATIC_HAUNT',tone:'SAKURA',turns:10,hp:30,
+      story:'島の出口まであと一枚。隔壁の向こうからナギの声がする。「その艇を出して。私はここでレバーを押さえる」',
+      tip:'刻印と反響をまとめて避けるなら開始地点から2マス以上移動。光輪の内側を狙おう。'},
+    {zone:'帰港灯台',name:'BEACON',level:'HARD',seed:94473,frame:'ASSAULT',weapon:'TIDAL',skills:['LOCKON','DEGAUSS'],ult:'OVERDRIVE',tone:'GOLD',turns:12,hp:20,
+      story:'灯台の管理機は無人島の記録を信じ、船を止めている。航路をこじ開けろ。最後の一席に、相棒を乗せるために。',
+      tip:'横から撃つ波は縦に伸びる。敵に近づくか離れて軸をずらし、後半は中央の光を避けよう。'}
+  ];
+  // Before and after each sortie. The recovery bit in the original save
+  // unlocks the corresponding message, including old chapter I victories.
+  const radio=[
+    ['管制室','湾岸区の全信号が消えた。ゲートの警備機、手動停止も受け付けない。そっちから塔は見える？',
+      'KITE 通信履歴','最終命令「線路を空けろ」。貨物線を、乗客のいない列車が沖へ走っていく。'],
+    ['管制室','終電は二時間前だよ。あの列車、製鉄所から何を運び出す気だろう。',
+      '車掌室の録音','「毛布をもう一箱。あと、子どもの靴を」。声を最後に、貨車の位置信号が途切れた。'],
+    ['管制室','炉が冷えてる。街じゅうの電気を飲み込んだのに、ここでは鉄の一枚も焼いてない。',
+      '送電記録','地下変電所から先の行き先は空欄。欄外に鉛筆で、小さな灯台が描いてある。'],
+    ['管制室','PHANTOMには緊急時、街の電力を丸ごと動かす権限がある。誰かが救難信号を出したのかも。',
+      '防衛網','「救助対象、三十七。所在、登録なし」。同じ報告が、もう千回も繰り返されている。'],
+    ['管制室','あの肩の白い傷、覚えてる？　ナギが初出撃で桟橋にぶつけた傷だよ。',
+      '機体照合','操縦席は空だ。座席の下に、二人で作った古い短波無線機が残っている。'],
+    ['管制室','このままだと病院の予備電源も切れる。防衛網を止めて。三十七人のことは私が調べる。',
+      '短波無線','街に朝が戻った。港で拾った無線機から、短く二度、長く一度。二人だけの呼び出し音だ。'],
+    ['ナギ','聞こえる？　こっちの水門は錆びててね。船を引いてたタグまで、私たちを押し戻そうとするんだ。',
+      'ナギ','「遅いよ、相棒」。笑い声の後ろで、子どもが大声で「おはよう！」と叫んだ。'],
+    ['管制室','十年前に閉鎖された島だ。廃止された航路も、ブイの電池が生きていればたどれる。',
+      'ナギ','昨夜、工事の人とその家族を乗せた列車がここで止まった。あの防衛網が、水をかき出してくれてた。'],
+    ['ナギ','ポンプが止まれば、あと十分で足元まで水が来る。非常電源の切り替えを頼む。青い線だよ、相棒。',
+      '管制室','ポンプ再起動。病院からも返事が来たよ。「こっちは大丈夫。みんな連れて帰って」だって。'],
+    ['管制室','救難艇を固定する爪が一つ外れない。赤い機体の肩が、爪の制御装置につながってる。',
+      '乗船名簿','黒い油を指で拭った。三十八番。見慣れた左上がりの字で、自分の名を消した跡がある。'],
+    ['ナギ','手を離すと扉が閉まる。だから、先に行って。……ちょっと、何でこっちに来るの！',
+      'ナギ','扉の隙間に君の機体の腕が挟まった。「それ、高いんだよ」。ナギはそう言って、レバーを放した。'],
+    ['管制室','灯台は、名簿のない船を通さない。管理機を止めたら私が数える。最後の一人まで、声で。いいね？',
+      '帰港記録','「三十七」「三十八！」。ナギが最後に手を挙げる。桟橋で待つ君に、汽笛が短く二度、長く一度。']
   ];
   let selected=0,refitting=false,mode=null,homeIndex=0,dialogOrigin=null;
   let reduced=false,music=false,previewTone=null,replayFrom=null;
@@ -102,6 +148,48 @@ const Arcade=(()=>{
     homeIndex=(i+4)%4;
     Array.from($('playMenu').children).forEach((b,j)=>b.classList.toggle('lit',j===homeIndex));
   }
+  function transmission(i){
+    const [from,before,to,after]=radio[i],p=progress(),received=!!(p.marks[i]&1);
+    const message=(label,speaker,line)=>'<section><small>'+label+'</small><b>'+speaker+'</b><p>'+line+'</p></section>';
+    openDialog('通信記録　/　'+pad2(i+1)+'　'+missions[i].zone,
+      '<div class="transcript">'+message('出撃前',from,before)+
+      (received?message('帰還後',to,after):'<div class="sealed">'+icon('lock')+'この作戦に勝利すると続きが届きます</div>')+
+      '<nav><button id="previousLog" '+(i===0?'disabled':'')+'>‹ 前の記録</button><b>'+pad2(i+1)+' / '+pad2(missions.length)+'</b>'+
+      '<button id="nextLog" '+(i>=frontier(p)?'disabled':'')+'>次の記録 ›</button></nav></div>');
+    dialogOrigin=$('comms');
+    $('previousLog').onclick=()=>transmission(i-1);
+    $('nextLog').onclick=()=>transmission(i+1);
+  }
+  // A low-resolution backdrop for the second chapter, drawn once.
+  function drawHarbor(canvas){
+    const g=canvas.getContext('2d'),random=mulberry32(3721);
+    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h);};
+    const grad=g.createLinearGradient(0,0,0,152);
+    for(const [t,c] of [[0,'#080e37'],[.37,'#284884'],[.65,'#ff9e88'],[.67,'#ffd496'],[.68,'#3f7fba'],[1,'#161939']])grad.addColorStop(t,c);
+    rect(0,0,380,152,grad);
+    for(let i=0;i<130;i++)rect(random()*380,random()*64,1,1,'#9ae9ff');
+    for(let y=-23;y<=23;y++){
+      const r=Math.floor(Math.sqrt(529-y*y));
+      rect(327-r,51+y,r*2,1,y<4?'#fff5c8':'#ffdcaf');
+    }
+    for(let i=0;i<70;i++)rect(random()*380,40+random()*54,5+Math.floor(random()*56),1+Math.floor(random()*3),'#f699c947');
+    for(let x=0;x<380;x+=6){
+      const h=4+Math.floor(random()*16);
+      rect(x,102-h,7,h,'#353263');
+      rect(x,104-h,2,2,'#ffc580');
+    }
+    for(let y=0;y<14;y++)rect(180+y*2,102-y,84-y*4,1,'#101838');
+    for(let y=0;y<49;y++)rect(216+(y>>4),89-y,14-(y>>4)*2,1,'#111634');
+    for(let y=0;y<3;y++)rect(220,52+y*12,2,4,'#ffd8a9');
+    rect(214,39,18,4,'#12172d');rect(217,32,12,7,'#fffbd9');
+    rect(215,30,16,3,'#071735');rect(220,27,6,4,'#071735');rect(222,19,2,10,'#071735');
+    g.fillStyle='#fff0b96e';g.beginPath();g.moveTo(224,35);g.lineTo(380,5);g.lineTo(380,37);g.fill();
+    for(let y=104;y<152;y++){
+      const x=222+random()*20-10;
+      rect(x,y,1+Math.floor(random()*15),1,y%3?'#ffcb8a':'#ba7a85');
+      for(let i=0;i<9;i++)rect(random()*380,y,Math.floor(random()*25),1,i%3?'#090f3e66':'#6ecaff55');
+    }
+  }
   function campaign(index=frontier(progress())){
     mode=null;refitting=false;
     const p=progress(),next=frontier(p);
@@ -109,12 +197,23 @@ const Arcade=(()=>{
     const stage=missions[selected];
     screen('missions');
     $('totalStars').textContent='★ '+starTotal(p)+' / '+missions.length*3;
-    $('route').innerHTML=missions.map((s,i)=>{
+    const offset=selected-selected%6,second=offset>0;
+    $('chapterOne').setAttribute('aria-pressed',!second);
+    $('chapterTwo').setAttribute('aria-pressed',second);
+    $('chapterTwo').disabled=next<6;
+    $('chapterTwo').title=next<6?'ステージ06をクリアすると解放':'ステージ07〜12';
+    $('chapterOne').onclick=()=>campaign(Math.min(next,second?0:selected));
+    $('chapterTwo').onclick=()=>campaign(second?selected:Math.max(6,next));
+    $('comms').onclick=()=>transmission(selected);
+    $('brief').classList.toggle('sea',second);
+    $('harbor').hidden=!second;
+    $('route').innerHTML=missions.slice(offset,offset+6).map((s,local)=>{
+      const i=offset+local;
       const cleared=p.marks[i]&1,locked=i>next;
       const mark=locked?icon('lock'):stars(p.marks[i]);
       return '<button '+(locked?'disabled':'')+' aria-label="'+pad2(i+1)+' '+s.zone+'" aria-pressed="'+(i===selected)+'"><em>'+pad2(i+1)+'</em><span><b>'+s.zone+'</b><small>'+(cleared?'BEST '+pad2(p.fastest[i])+' TURNS':locked?'LOCKED':s.level)+'</small></span><span class="stars">'+mark+'</span></button>';
     }).join('');
-    Array.from($('route').children).forEach((button,i)=>button.onclick=()=>campaign(i));
+    Array.from($('route').children).forEach((button,i)=>button.onclick=()=>campaign(offset+i));
     $('operationId').textContent='STAGE  '+pad2(selected+1)+'   /   '+stage.level;
     $('sector').textContent=stage.zone;
     $('operationStory').textContent=stage.story;
@@ -302,10 +401,15 @@ const Arcade=(()=>{
     if(m){
       const victory=kind==='win',last=mode===missions.length-1;
       $('rS').textContent='STAGE '+pad2(mode+1)+'　'+m.zone+'　/　'+m.name;
-      if(victory&&last)$('rS').textContent='全区画を奪還。送電網が復旧し、街に朝が戻った。';
+      if(victory){
+        if(last)$('rS').textContent='第2章 完　潮の向こう　／　全員帰港';
+        if(mode===5)$('rS').textContent='第1章 完　停電の街　／　第2章 解放';
+        const [, ,from,line]=radio[mode];
+        recap.innerHTML+='<p class="signal"><b>'+from+'</b>'+line+'</p>';
+      }
       if(victory)recap.innerHTML+='<div class="earned"><span class="stars">'+stars(bits)+'</span>今回の評価　'+(extra?'新しい星 +'+extra:'記録 '+countStars(p.marks[mode])+'/3')+'</div>';
       else recap.innerHTML+='<p>'+m.tip+'</p>';
-      caption(again,victory?(last?'TITLE':'NEXT STAGE'):'RETRY',victory?(last?'タイトルに戻る':'次の作戦へ'):'同じ作戦に挑む');
+      caption(again,victory?(last?'TITLE':'NEXT STAGE'):'RETRY',victory?(last?'タイトルに戻る':mode===5?'第2章へ':'次の作戦へ'):'同じ作戦に挑む');
       caption(back,'STAGES','作戦一覧へ');
     }
     if(reward.unlocked.length){
@@ -360,7 +464,10 @@ const Arcade=(()=>{
   function achievements(p){
     const paints=Object.keys(FRAMES).reduce((v,f)=>v+colors(f).length,0);
     return [['初陣','初勝利',p.win,1],['連戦連勝','3連勝',p.best,3],['テストパイロット','全4機体で出撃',Object.values(p.kits).filter(Boolean).length,4],
-      ['コレクター','カラーを10色入手',paints,10],['夜明け','全作戦をクリア',p.marks.filter(v=>v&1).length,6],['完全制圧','すべての星を獲得',starTotal(p),18]];
+      ['コレクター','カラーを10色入手',paints,10],['夜明け','第1章をクリア',p.marks.slice(0,6).filter(v=>v&1).length,6],
+      ['完全制圧','第1章の星をすべて獲得',starTotal({marks:p.marks.slice(0,6)}),18],
+      ['ただいま','第2章をクリア',p.marks.slice(6).filter(v=>v&1).length,6],
+      ['航路の星','すべての星を獲得',starTotal(p),missions.length*3]];
   }
   // Synthwave sequence. Schedule a short lookahead, never queue an entire track.
   let bus,nextNote=0,beat=0;
@@ -451,6 +558,7 @@ const Arcade=(()=>{
       spark.style.cssText='left:'+rand()*100+'%;animation-duration:'+(4+rand()*10)+'s;animation-delay:'+(-14*rand())+'s';
       $('embers').appendChild(spark);
     }
+    drawHarbor($('harbor'));
     $('missionBtn').onclick=()=>campaign();
     $('freeBtn').onclick=()=>hangar();
     $('versusBtn').onclick=()=>{hangar();$('bOnline').click();};
@@ -492,6 +600,6 @@ const Arcade=(()=>{
   return {boot,refreshBrief:()=>campaign(selected),training,story,battle,guide,guideCell,permit,retry,missionInfo,record,result,leave,key,syncAudio,
     get music(){return music;},get reduced(){return reduced;},get refitting(){return refitting;},
     get level(){return activeStage()?.level;},
-    get header(){return training()?'TRAINING':story()&&S?.zone===6&&S.awake?'PHANTOM II':story()?'STAGE '+pad2(mode+1)+' / '+activeStage().name:'';},
+    get header(){return training()?'TRAINING':story()&&S?.zone===6&&S.awake?'PHANTOM II':story()&&S?.zone===12&&S.awake?'BEACON II':story()?'STAGE '+pad2(mode+1)+' / '+activeStage().name:'';},
     get stage(){return activeStage();}};
 })();
