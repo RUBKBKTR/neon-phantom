@@ -843,6 +843,8 @@ header.title{position:relative}
 <link rel="stylesheet" href="arcade.css">
 <link rel="stylesheet" href="battle.css">
 <link rel="stylesheet" href="team.css">
+<link rel="stylesheet" href="cockpit.css">
+<link rel="stylesheet" href="parts.css">
 </head>
 <body>
 <div id="bgfx"></div>
@@ -997,6 +999,7 @@ header.title{position:relative}
           <div class="pvhead"><span id="pvSerial"></span><strong id="pvModel"></strong><span id="pvRole"></span></div>
           <canvas id="pv" width="800" height="640"></canvas>
           <button class="tone" id="paintBtn" title="機体カラーを変更"><i class="sw" id="toneSw"></i><b id="toneName">ORIGINAL</b><i data-symbol="paint"></i></button>
+          <button id="partsBtn" aria-haspopup="dialog">外装カスタム</button>
           <button id="pvTg">詳細 ▾</button>
         </div>
         <div class="readout">
@@ -1072,20 +1075,23 @@ header.title{position:relative}
 </div>
 
 <!-- ══ GAME ══ -->
+<dialog id="partsBay" aria-labelledby="partsName"></dialog>
+<dialog id="journal" class="ovl" aria-labelledby="journalHeading">
+  <div class="journalTop"><strong id="journalHeading">バトルログ</strong><button id="logClose">閉じる</button></div>
+  <div id="apWhy"></div><div id="journalRows"><div id="log" tabindex="0"></div></div><p id="journalStatus"></p>
+</dialog>
 <div id="game" class="screen">
   <div id="stage">
     <div id="col">
+      <div id="flightBar"><strong>NEON <span>PHANTOM</span></strong><button id="journalBtn" aria-haspopup="dialog">ログ</button></div>
+      <div id="lessonTitle"></div>
       <div id="hud">
         <div class="plate hp p0"><div class="in">
-          <div class="hrow"><canvas id="face0" class="face" width="168" height="128" aria-hidden="true"></canvas><span class="who">YOU</span><span class="fname" id="h0n">—</span><span class="hpn" id="h0hp">0</span></div>
+          <div class="hrow"><canvas id="face0" class="face" width="168" height="128" aria-hidden="true"></canvas><span class="who">YOU</span><span class="hpn" id="h0hp">0</span></div>
           <div class="hpbar" id="h0bar"><i class="gh" id="h0gh"></i><i class="fl" id="h0fl"></i></div>
-          <div class="aprow"><span class="lbl">BIT</span><div class="pips" id="h0ap"></div></div>
-          <div class="ultrow" id="h0ur"><span class="lbl">ULT</span><div class="ugb"><i id="h0ug"></i></div><b class="un" id="h0un">—</b></div>
-          <div class="eq" id="h0eq"></div>
           <div class="hudFoot">
             <button class="inspect" aria-label="自分の装備詳細" aria-haspopup="dialog" aria-controls="gearBook">装備詳細 ›</button>
             <div class="tags" id="h0tg"></div>
-            <button class="hpmore" aria-label="装備名の一覧を切り替え" aria-expanded="false">▾</button>
           </div>
         </div></div>
         <div class="plate hc"><div class="in">
@@ -1093,67 +1099,49 @@ header.title{position:relative}
           <div class="hbtns"><button class="mini thr" id="bThreat" title="相手の攻撃が届く範囲（T）">⚠</button><button class="mini" id="bHelp2" title="ルール">?</button><button class="mini" id="bQuit" title="対戦メニュー" aria-label="対戦メニュー">≡</button></div>
         </div></div>
         <div class="plate hp p1"><div class="in">
-          <div class="hrow"><canvas id="face1" class="face" width="168" height="128" aria-hidden="true"></canvas><span class="who">RIVAL</span><span class="fname" id="h1n">—</span><span class="hpn" id="h1hp">0</span></div>
+          <div class="hrow"><canvas id="face1" class="face" width="168" height="128" aria-hidden="true"></canvas><span class="who">RIVAL</span><span class="hpn" id="h1hp">0</span></div>
           <div class="hpbar" id="h1bar"><i class="gh" id="h1gh"></i><i class="fl" id="h1fl"></i></div>
-          <div class="aprow"><span class="lbl" id="h1call">—</span></div>
-          <div class="ultrow" id="h1ur"><span class="lbl">ULT</span><div class="ugb"><i id="h1ug"></i></div><b class="un" id="h1un">—</b></div>
-          <div class="eq" id="h1eq"></div>
           <div class="hudFoot">
             <button class="inspect" aria-label="相手の装備詳細" aria-haspopup="dialog" aria-controls="gearBook">装備詳細 ›</button>
             <div class="tags" id="h1tg"></div>
-            <button class="hpmore" aria-label="装備名の一覧を切り替え" aria-expanded="false">▾</button>
           </div>
         </div></div>
       </div>
       <div class="plate" id="bwrap"><div class="in">
         <div class="arenaView">
           <canvas id="board"></canvas>
+          <div id="targetGuide" hidden><div class="beacon"></div><button id="touchGuide"></button></div>
           <div id="versus" aria-hidden="true">
             <div class="duelist ally"><canvas width="480" height="336"></canvas><div><small></small><b></b></div></div>
             <div class="duelist rival"><canvas width="480" height="336"></canvas><div><small></small><b></b></div></div>
             <strong>VS</strong><span id="versusMode"></span>
           </div>
         </div>
-        <div id="hint" aria-live="polite"></div><i id="tbar"></i><div id="cdown"></div>
+        <i id="tbar"></i><div id="cdown"></div>
 
       </div></div>
-      <div class="plate" id="qbar"><div class="in">
-        <div class="apm"><span>BIT</span><b id="apL">0</b><em>/<span id="apM" style="font:inherit;letter-spacing:0;color:inherit">0</span></em></div>
-        <div class="stepCount">STEP <b id="stepNo"></b></div>
-        <div id="apWhy"></div><div id="chips"></div>
-      </div></div>
-      <div id="ctrl">
-        <button class="btn command b-cyan" id="bMove"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18 10 5h4L7 18zM12 18l7-13M16 18l6-11"/></svg><span class="bt">MOVE</span><span class="bs" id="bMoveS">1BIT / マス</span></span></button>
-        <button class="btn command b-org" id="bAtk"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 8 16M5 11l8 8M7 13l10-10h4v4L11 17"/></svg><span class="bt" id="atkN">ATTACK</span><span class="bs" id="atkS">—</span></span></button>
-        <button class="btn command b-grn" id="bSk0"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 14h7l-1 8 10-13h-8l2-7z"/></svg><span class="bt" id="sk0N">SKILL</span><span class="bs" id="sk0S">—</span><span class="cdv" id="sk0C"></span></span></button>
-        <button class="btn command b-grn" id="bSk1"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 14h7l-1 8 10-13h-8l2-7z"/></svg><span class="bt" id="sk1N">SKILL</span><span class="bs" id="sk1S">—</span><span class="cdv" id="sk1C"></span></span></button>
-        <button class="btn command b-ult" id="bUlt"><span class="in"><svg class="cmdIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1l3 7 8 1-6 6 2 7-7-4-7 4 2-7-6-6 8-1z"/></svg><span class="bt" id="ultN">ULT</span><span class="bs" id="ultS">—</span><span class="ugf"></span></span></button>
-        <button class="btn b-dim ghost" id="bUndo"><span class="in"><span class="bt">↶</span><span class="bs">戻す</span></span></button>
-        <button class="btn b-mag ghost" id="bReset"><span class="in"><span class="bt">×</span><span class="bs">全消去</span></span></button>
-        <button class="btn b-exec" id="bExec"><span class="in"><span class="bt">EXECUTE ▶▶</span><span class="bs">同時実行</span></span></button>
+      <div id="dock">
+        <div class="plate" id="qbar"><div class="in">
+          <div id="hint" aria-live="polite"></div>
+          <div class="stepCount">STEP <b id="stepNo"></b></div>
+          <div id="chips"></div>
+          <button class="deckKey" id="bUndo"></button>
+          <button class="deckKey" id="bReset"></button>
+          <div class="apm"><span>BIT</span><b id="apL">0</b></div>
+        </div></div>
+        <div id="ctrl">
+          <button id="moreActions" aria-expanded="false" aria-controls="actionKeys"></button>
+          <div id="actionKeys" hidden>
+            <button id="bSk0"></button><button id="bSk1"></button><button id="bUlt"></button>
+            <button id="bMove"></button><button id="bAtk"></button><button id="closeActions"></button>
+          </div>
+          <button id="bExec"></button>
+        </div>
       </div>
       <div class="plate" id="rbar" hidden><div class="in">
         <span class="rtag">● REPLAY</span><span id="rbInfo">T01</span>
         <button class="mini" data-sp="1">×1</button><button class="mini" data-sp="2">×2</button><button class="mini" data-sp="4">×4</button>
         <button class="mini" id="rbShare" title="共有">⧉</button><button class="mini" id="rbExit" title="終了">✕</button>
-      </div></div>
-      <div id="mlog"></div>
-    </div>
-    <div id="side">
-      <div class="plate" id="logPanel"><div class="in">
-        <div class="lhead fold" id="logHead"><span>BATTLE LOG<span class="fi">▾</span></span><span class="rec">● REC</span></div>
-        <div id="intel">
-          <canvas width="168" height="168" id="intelGrid"></canvas>
-          <div><span id="intelLabel"></span> <b id="intelName"></b><p id="intelText"></p></div>
-        </div>
-        <div id="log"></div>
-      </div></div>
-      <div class="plate sideinfo" id="keysPanel"><div class="in">
-        <div class="lhead fold" id="keysHead"><span>KEYS<span class="fi">▾</span></span></div>
-        <div class="kh">
-          <kbd>↑ ↓ ← →</kbd><span>照準</span><kbd>SPACE</kbd><span>予約</span><kbd>M</kbd><span>移動</span><kbd>A</kbd><span>攻撃</span><kbd>1</kbd><span>スキル1</span><kbd>2</kbd><span>スキル2</span><kbd>U</kbd><span>ULT</span><kbd>T</kbd><span>危険範囲</span>
-          <kbd>Z</kbd><span>UNDO</span><kbd>R</kbd><span>RESET</span><kbd>ENTER</kbd><span>EXECUTE</span><kbd>ESC</kbd><span>照準キャンセル</span>
-        </div>
       </div></div>
     </div>
   </div>
@@ -1258,13 +1246,15 @@ header.title{position:relative}
     <h2>HOW TO PLAY</h2>
     <p id="helpClock"></p>
     <h4>最初の1ターン</h4>
-    <p>まずは <b>MOVE</b> で移動先を選び、武器ボタンで攻撃するマスを選ぼう。<b>EXECUTE</b> で予約をまとめて実行。空のまま実行すると待機します。</p>
-    <p>スマホはマスをタップして確認し、同じマスをもう一度タップして予約。PCはクリックで予約。矢印キーで照準を動かし、Space で予約できます。予約欄の手を押すと、その手以降を取り消せます。</p>
+    <p>空きマスで移動、射程内の敵や生成壁で攻撃を予約します。「ほかの行動」でスキルや必殺技を選べます。「移動」で敵の現在地に踏み込み、「攻撃」で空きマスに狙いを定めることもできます。</p>
+    <p>タップかクリックで1回ずつ予約。予約欄の手を押すとその手以降を、戻すと直前の操作を取り消せます。矢印キーで照準、Spaceで予約、Enterで実行。「ログ」で経過を確認できます。</p>
     <p>相手ファントムのHPを0にして<b>強制ログアウト</b>させたら勝ち。</p>
     <h4>属性と対策</h4>
     <p>スキルは発動して初めて効果を発揮します。格納庫の「スキル」で相手の装備を選ぶと、攻撃を防いだり特定の属性を解除したりできるスキルを探せます。</p>
     <p>たとえば、AEGISは発動したターンの被ダメージを毎回7軽減し、波動なら10軽減します。威力31のQUAKEを受けた場合、通常は31、AEGIS発動中は21です。MELTは生成壁や、壁属性を持つ敵の防御スキルを解除できます。</p>
-    <p>HP欄の「▾」で両機の装備名と武器属性を一覧表示できます。属性は武器ごとに決まり、撃った距離では変わりません。</p>
+    <p>HP欄から両機の装備名と武器属性を確認できます。属性は武器ごとに決まり、撃った距離では変わりません。</p>
+    <h4>外装カスタム</h4>
+    <p>格納庫の機体の右上にある「外装」を押して、頭・腕・胴体・脚・背中を変更できます。外装は機体ごとに保存されます。戦闘性能は変わりません。</p>
     <h4>装備ガチャ</h4>
     <p>最初から使えるのはおすすめ4構成の武器とスキル、訓練のSHIELDです。ほかの装備はタイトルや格納庫の「ガチャ」で入手できます。武器とスキルでガチャが分かれ、同じ装備は重複しません。全機体で共有できます。</p>
     <h4>キャンペーンと記録</h4>
@@ -1355,6 +1345,8 @@ header.title{position:relative}
 <script src="presentation.js"></script>
 <script src="team-room.js"></script>
 <script src="team.js"></script>
+<script src="cockpit.js"></script>
+<script src="parts.js"></script>
 <script>
 'use strict';
 /* ═════════════════════════════════════════════════════════════
@@ -1533,6 +1525,8 @@ const TEAM=['#00f0ff','#ff2a8a'];
 let S=null;
 let ev=function(){};   // event sink (set by presenter)
 
+// Five base-4 digits select cosmetic armour only. Old records use the stock suit.
+function validParts(v){return Number.isInteger(v)&&v>=0&&v<1024?v:0;}
 function makeUnit(side,cfg,pos,classic){
   const f=FRAMES[cfg.frame],hp=classic?V8_HP[cfg.frame]:f.hp;
   return {side,name:cfg.name||(side?'RIVAL':'YOU'),mech:cfg.mech||'',frame:cfg.frame,weapon:cfg.weapon,
@@ -1540,7 +1534,7 @@ function makeUnit(side,cfg,pos,classic){
     x:pos[0],y:pos[1],sx:pos[0],sy:pos[1],hp,maxHp:hp,baseAp:f.ap,ap:f.ap,mv:f.mv||N,nextApMod:0,
     shield:false,stunned:false,xray:false,reflect:false,anchor:false,overclock:false,silencedTurn:-1,gutsUsed:false,guardUsed:false,moveDist:0,
     facing:side===0?7:3,alive:true,revealed:[],canceled:false,backstep:false,parryUntil:-1,fort:false,
-    tone:validTone(cfg.tone),ult:(ULTS[cfg.ult]&&ULTS[cfg.ult].frame===cfg.frame)?cfg.ult:ULT_OF(cfg.frame)[0],gauge:0,ultUsed:false,counter:null,iron:false,odNext:false,overheat:false,lockMv:0,haunt:null};
+    parts:validParts(cfg.parts),tone:validTone(cfg.tone),ult:(ULTS[cfg.ult]&&ULTS[cfg.ult].frame===cfg.frame)?cfg.ult:ULT_OF(cfg.frame)[0],gauge:0,ultUsed:false,counter:null,iron:false,odNext:false,overheat:false,lockMv:0,haunt:null};
 }
 
 /* Dig a maze (recursive backtracker), then knock down walls until only a
@@ -3207,7 +3201,9 @@ function mechBob(frame,t,seed,H){const fa=FRAME_ART[frame]||FRAME_ART.ASSAULT,s=
   return fa.float?{all:Math.round(s*1.5)-3,up:0}:{all:0,up:s>.25?1:0};}
 function drawMech(g,frame,weapon,pal,cx,cy,size,flip,t,o){
   o=o||{};if(!g||!pal)return;
-  const rec=artRec(frame,o);if(!rec)return;
+  const raw=artRec(frame,o);if(!raw)return;
+  const suit=o.parts??(pal.side==null?0:UI.screen==='game'?S?.units[pal.side]?.parts:pal.side===0?Parts.saved(frame):0);
+  const rec=Parts.compose(frame,raw,suit,o);
   const fa=FRAME_ART[frame]||FRAME_ART.ASSAULT;
   let mode='n',col=null;
   if(pal.flat){mode=o.rim?'rim':'sil';col=pal.base;}
@@ -3215,11 +3211,11 @@ function drawMech(g,frame,weapon,pal,cx,cy,size,flip,t,o){
   if(mode==='n'){const tn=o.tone!==undefined?validTone(o.tone):toneFor(pal);if(tn)mode='t:'+tn;}
   const img=artVariant(rec,mode,col);
   const tr=g.getTransform(),sc=Math.hypot(tr.a,tr.b)||1;
-  const refH=o.port?rec.h:rec.sheet?rec.refH*1.05:MINI_H;
+  const refH=o.port?raw.h:rec.sheet?rec.refH*1.05:MINI_H;
   let pd=size*MECH_K*1.06*sc/refH;const crisp=rec.sheet?true:pd>=1.5;if(rec.sheet?pd>=2.5:crisp)pd=Math.round(pd);
   const ax=tr.a*cx+tr.c*cy+tr.e,ay=tr.b*cx+tr.d*cy+tr.f+size*.45*sc;
   const bob=mode==='dead'?{all:0,up:0}:mechBob(frame,t,o.seed,rec.h);
-  const f=rec.sheet?1:(flip<0?-1:1),W=rec.w+2,H=rec.h+2,split=Math.round(H*.55);
+  const f=rec.sheet?1:(flip<0?-1:1),W=rec.w+2,H=rec.h+2,split=Math.round(raw.h*.55+1+(rec.ay-raw.ay));
   g.save();g.setTransform(1,0,0,1,Math.round(ax),Math.round(ay));
   g.imageSmoothingEnabled=!crisp;if(!crisp)g.imageSmoothingQuality='high';
   if(o.alpha!=null)g.globalAlpha*=o.alpha;
@@ -3255,7 +3251,7 @@ function drawMech(g,frame,weapon,pal,cx,cy,size,flip,t,o){
    ═════════════════════════════════════════════════════════════ */
 let bgCanvas=null,bgKey='',blA=null,blB=null,blC=null,vigKey=-1,vigCanvas=null;
 const AMB=[];
-const RIMPAL=[flatPal('#00f0ff'),flatPal('#ff2a8a')];
+const RIMPAL=[flatPal('#00f0ff'),flatPal('#ff2a8a')].map((p,side)=>({...p,side}));
 function lerp(a,b,t){return a+(b-a)*t;}
 function easeOut(t){return 1-Math.pow(1-t,3);}
 function easeIn(t){return t*t*t;}
@@ -3636,7 +3632,7 @@ function drawPlanning(g,t){
     const dz=UI.threat&&threatNow().has(sim.x+','+sim.y);
     g.fillStyle=dz?'#ff2a8a':'#00f0ff';g.font='700 '+Math.round(C*.15)+'px Orbitron,DotGothic16';g.textAlign='center';g.textBaseline='bottom';g.fillText(dz?'DANGER':'PLAN',gx,sim.y*C+C-3);
   }
-  if(!UI.mode)return marks;
+  if(!UI.mode){Cockpit.destinations(g,sim);return marks;}
   if(UI.actor==='d'&&sim.D)sim=sim.D;
   const col=modeColor();
   const tgt=UI.tgt;
@@ -4188,7 +4184,7 @@ function vignette(g){
 }
 /* the strip above row 0: a thin status rail (and room for mech heads) */
 function drawHeadroom(g,t){
-  if(!TOP)return;
+  if(!TOP||!S.zone)return;
   const lg=g.createLinearGradient(0,0,0,TOP);lg.addColorStop(0,'rgba(4,8,20,0)');lg.addColorStop(1,'rgba(10,20,44,.9)');g.fillStyle=lg;g.fillRect(0,0,BW,TOP);
   g.fillStyle='rgba(0,240,255,.35)';g.fillRect(0,TOP-1,BW,1);
   const x=Arcade.reduced?-40:(t*.08)%(BW+80)-40;const hg=g.createLinearGradient(x-40,0,x+40,0);hg.addColorStop(0,'rgba(0,240,255,0)');hg.addColorStop(.5,'rgba(160,250,255,.8)');hg.addColorStop(1,'rgba(0,240,255,0)');g.fillStyle=hg;g.fillRect(x-40,TOP-1.5,80,2);
@@ -4233,7 +4229,7 @@ function renderGame(t,dt){
   drawBanner(g);
   if(!Arcade.reduced)bloomPass();
   g.setTransform(DPR,0,0,DPR,0,TOP*DPR);
-  vignette(g);if(!V.banner)Presentation.markers(g,marks,t);Arcade.guideCell(g,t);
+  vignette(g);if(!V.banner)Presentation.markers(g,marks,t);
   if(V.sflash&&!Arcade.reduced){const q=(now()-V.sflash.t0)/((V.sflash.dur||260)/SPEED);if(q>=1)V.sflash=null;else{g.save();g.globalCompositeOperation='lighter';g.fillStyle=hexA(V.sflash.color,V.sflash.a*(1-q));g.fillRect(0,0,BW,BW);g.restore();}}
 }
 
@@ -4242,19 +4238,7 @@ function renderGame(t,dt){
    ═════════════════════════════════════════════════════════════ */
 function layout(){
   if(UI.screen!=='game'||!board)return;
-  const vw=window.innerWidth,vh=window.innerHeight,stage=$('stage');
-  const split=vw>=920||(vw>=540&&vh<=580);
-  stage.classList.toggle('split',split);
-  const lp=$('logPanel'),host=split?$('side'):$('mlog');
-  if(lp.parentElement!==host)host.insertBefore(lp,host.firstChild);
-  const chrome=stage.offsetHeight-stage.clientHeight+parseFloat(getComputedStyle(stage).paddingBottom)+8;
-  const controls=[$('hud'),$('qbar'),$('ctrl'),$('rbar')].filter(el=>!el.hidden);
-  const overhead=split?0:controls.reduce((h,el)=>h+el.offsetHeight,0)+controls.length*parseFloat(getComputedStyle($('col')).rowGap);
-  const height=vh-chrome-overhead-$('hint').offsetHeight-3;
-  const available=split?vw-32-Math.min(446,Math.max(304,vw*.4)):$('col').clientWidth;
-  const width=Math.max(190,Math.min(760,available,Math.floor(height*N/(N+.5))-2));
-  stage.style.setProperty('--arena',width+'px');
-  stage.style.setProperty('--panel-width',Math.min(500,vw-width-32)+'px');
+  Cockpit.layout();
   const inner=$('bwrap').firstElementChild.clientWidth;
   if(!inner)return;
   DPR=inner<=440||devicePixelRatio>1?2:1;BW=inner;C=BW/N;TOP=Math.round(C*.5);
@@ -4312,31 +4296,10 @@ function updateHpBars(){
 }
 function refreshHUD(){
   if(!S||!S.units[0]||!S.units[1])return;
-  const u0=S.units[0],u1=S.units[1];
-  $('h0n').innerHTML=u0.mech?esc(u0.mech):rb(u0.frame);$('h1n').innerHTML=u1.mech?esc(u1.mech):rb(u1.frame);
-  const detail=$('hud').classList.contains('detail');
-  const showName=NET.on||UI.replay||Arcade.training()||Arcade.story();
-  $('h1call').textContent=detail?u1.name+(showName?'':' · CPU '+cpuLevel()):WEAPONS[u1.weapon].name+' · '+(showName?u1.name:'CPU '+cpuLevel());
-  $('h0eq').innerHTML='<b>'+rb(WEAPONS[u0.weapon].name)+'</b> · '+u0.skills.map(s=>rb(SKILLS[s.key].name)).join(' / ');
-  $('h1eq').innerHTML='<b>'+rb(WEAPONS[u1.weapon].name)+'</b> · '+u1.skills.map(s=>u1.revealed.includes(s.key)?rb(SKILLS[s.key].name):'???').join(' / ');
-  if(detail&&S.attributes){
-    for(const u of S.units){
-      const tags=weaponFor(u).tags.map(t=>'<span>'+t+'</span>').join('・<wbr>');
-      $('h'+u.side+'eq').innerHTML+='<span class="hudTraits">'+tags+'</span>';
-    }
-  }
+  const u0=S.units[0];
   for(let s=0;s<2;s++){$('h'+s+'tg').innerHTML=tagsFor(S.units[s],s===0).map(([n,c])=>'<span class="tg '+c+'">'+n+'</span>').join('');}
   const sim=['plan','wait'].includes(S.phase)?simAct():{ap:0};
-  for(let s=0;s<2;s++){const u=S.units[s],row=$('h'+s+'ur');if(!row)continue;const used=u.ultUsed,rdy=!u.ultUsed&&u.gauge>=GAUGE_MAX;
-    $('h'+s+'ug').style.width=(used?0:clamp(u.gauge/GAUGE_MAX,0,1)*100)+'%';
-    const nm=(s===0||u.revealed.includes('ULT')||UI.replay)?ULTS[u.ult].name:'???';
-    $('h'+s+'un').textContent=nm+(used?(S.decoys[s]?' · ACTIVE':' · USED'):rdy?' · READY':' '+u.gauge+'%');
-    row.classList.toggle('ready',rdy);row.classList.toggle('used',used);}
-  const apEl=$('h0ap');let h='';const total=Math.max(0,u0.ap+(sim.od?OD_BIT:0)-(sim.mir?MIRAGE_COST:0));const used=Math.min(total,sim.ap);
-  for(let i=0;i<total;i++)h+='<i class="pip'+(i>=total-used?' plan':'')+'"></i>';
-  if(!total)h='<i class="pip off"></i>';
-  apEl.innerHTML=h;
-  $('apL').textContent=Math.max(0,total-used);$('apM').textContent=total;
+  $('apL').textContent=budget(u0,sim).ap;
   {const w=$('apWhy');if(w){const show=S.phase==='plan'&&u0.apWhy&&u0.apWhy.length;w.innerHTML=show?u0.apWhy.map(t=>'<span class="'+(/\+/.test(t)?'up':'dn')+'">'+esc(t)+'</span>').join(''):'';}}
   $('tNum').textContent=pad2(S.turn);
   refreshClock();updateHpBars();BattleGuide.update();
@@ -4379,7 +4342,7 @@ function renderChips(){
     const label=(L.s?'MOVE ':'')+L.t;
     const edit=editable?' data-step="'+i+'" title="'+label+'　この手以降を取り消す" aria-label="'+(step+1)+'手目 '+label+' 以降を取り消す"':'';
     const fx=editable&&i>=previous?' added':'';
-    return '<'+tag+edit+' class="chip k-'+L.k+st+fx+'"><i>'+(step+1)+'</i><b>'+L.t+'</b></'+tag+'>';
+    return '<'+tag+edit+' class="chip k-'+L.k+st+fx+'">'+Cockpit.symbol(a)+'<i>'+(step+1)+'</i><b>'+L.t+'</b></'+tag+'>';
   }).join('');
   const run=el.querySelector('.run');
   el.scrollLeft=run?run.offsetLeft:el.scrollWidth;
@@ -4419,69 +4382,40 @@ function refreshButtons(){
   const W=weaponFor(u),info=weaponInfo(W,u.frame,S.version);
   $('bAtk').title=info.desc+(S.attributes?'　'+traitLine(W):'');
   $('bUlt').title=ultFor(u.ult).desc+(S.attributes?'　'+traitLine(ULTS[u.ult]):'');
-  $('atkN').innerHTML=rb(W.name);$('atkS').innerHTML='<span class="n bit">'+W.ap+'BIT</span> <span class="n dmg">'+(planning?expectedDmg():info.hit)+'DMG</span>';
-  const mvLeft=bud.mv;
-  if(planning&&sim.fort){$('bMove').disabled=apLeft<1;$('bMoveS').innerHTML='解除 <span class="n bit">1BIT</span>';}
-  else{$('bMove').disabled=!planning||apLeft<1||mvLeft<1;$('bMoveS').innerHTML='残り<span class="n cell">'+Math.max(0,Math.min(mvLeft,apLeft))+'マス</span>';}
+  $('bMove').disabled=!planning||apLeft<1||(!sim.fort&&bud.mv<1);
   $('bAtk').disabled=!planning||apLeft<W.ap||(sim.fort&&W.kind==='dash');
-  for(let i=0;i<2;i++){
-    const b=$('bSk'+i),sk=u.skills[i];
-    if(!sk){b.style.display='none';continue;}b.style.display='';
-    const d=skillFor(sk.key);b.title=d.desc+(S.attributes?'　'+traitLine(d):'');$('sk'+i+'N').innerHTML=rb(d.name);
-    const st=skillState(i);
-    $('sk'+i+'S').textContent=st.ok?((d.ap?d.ap+'BIT ':'')+(SKILL_CAT[sk.key]||['自分'])[0]):(st.why==='CD'?'CD中':st.why);
-    b.disabled=!planning||!st.ok;
-    const cv=$('sk'+i+'C');if(sk.cd>0){cv.classList.add('show');cv.innerHTML=sk.cd+'<small>TURN</small>';}else cv.classList.remove('show');
-  }
-  {const us=ultState(),b=$('bUlt'),rdy=!u.ultUsed&&u.gauge>=GAUGE_MAX;
-    if(planning&&decoyMode()){const dk=UI.actor==='d';$('ultN').innerHTML=dk?'本体へ':'分身へ';$('ultS').textContent=dk?'分身を操作中':'本体を操作中';b.style.setProperty('--g','100%');b.disabled=false;b.classList.toggle('ready',true);b.classList.toggle('on',dk);}
-    else{$('ultN').innerHTML=rb(ULT_SHORT[u.ult]);$('ultS').textContent=u.ultUsed?(S.decoys[0]?'ACTIVE':'USED'):rdy?(us.ok?'READY!':us.why):'GAUGE '+u.gauge+'%';
-    b.style.setProperty('--g',(u.ultUsed?0:clamp(u.gauge/GAUGE_MAX,0,1)*100)+'%');b.disabled=!planning||!us.ok;b.classList.toggle('ready',rdy);b.classList.toggle('on',UI.mode==='ult');}}
+  const skills=u.skills.map((sk,i)=>{
+    const d=skillFor(sk.key),state=skillState(i),b=$('bSk'+i);
+    b.title=d.desc+(S.attributes?'　'+traitLine(d):'');
+    b.disabled=!planning||!state.ok;
+    return state;
+  });
+  $('bSk1').hidden=u.skills.length<2;
   $('ctrl').classList.toggle('one',u.skills.length===1);
-  $('bExec').querySelector('.bs').textContent=planning?(UI.plan.length?UI.plan.length+'手を実行':'待機する'):S.phase==='wait'?'相手の入力待ち':'同時実行';
-  $('bExec').classList.toggle('armed',planning&&!!UI.plan.length);
-  $('bUndo').disabled=!planning||!UI.plan.length;$('bReset').disabled=!planning||(!UI.plan.length&&!UI.mode);$('bExec').disabled=!planning;
-  $('bMove').classList.toggle('on',UI.mode==='move');$('bAtk').classList.toggle('on',UI.mode==='atk');
-  $('bSk0').classList.toggle('on',UI.mode==='sk0');$('bSk1').classList.toggle('on',UI.mode==='sk1');
-}
-function showIntel(button){
-  if(!S)return;
-  const me=S.units[0],rival=S.units[1];
-  const mode=button||UI.mode;
-  const slot=mode==='sk0'?0:mode==='sk1'?1:null;
-  const skill=me.skills[slot];
-  const kind=skill?'sk':mode==='ult'?'ult':'atk';
-  const own=kind!=='atk'||mode==='atk';
-  const key=skill?skill.key:kind==='ult'?me.ult:own?me.weapon:rival.weapon;
-  const actor=own?me:rival;
-  const def=kind==='sk'?skillFor(key):kind==='ult'?ultFor(key):weaponFor(actor);
-  const info=kind==='atk'?weaponInfo(def,actor.frame,S.version):def;
-  const id=[kind,key,own,actor.frame,S.version].join('/');
-  if($('intel').dataset.id===id)return;
-  $('intel').dataset.id=id;
-  drawMini($('intelGrid'),kind,key);
-  $('intelLabel').textContent=own?'YOU':'RIVAL';
-  $('intelLabel').style.color=TEAM[own?0:1];
-  $('intelName').textContent=def.name+(kind==='atk'?'  /  '+info.hit+' DMG':'');
-  $('intelText').innerHTML=fmtNums(info.desc,kind)+(S.attributes?traitBadges(def):'');
+  const ult=ultState();
+  $('bUlt').disabled=!planning||!ult.ok;
+  $('bUlt').classList.toggle('ready',planning&&ult.ok&&!ult.decoy);
+  $('bUndo').disabled=!planning||!UI.plan.length;
+  $('bReset').disabled=!planning||(!UI.plan.length&&!UI.mode);
+  Cockpit.refresh(planning,u,sim,skills,ult);
 }
 function setHint(){
   const el=$('hint');if(!el||!S)return;
-  showIntel();
+  Cockpit.status();
   if(Arcade.guide())return;
   if(S.phase==='exec'&&el.classList.contains('live'))return;
   el.classList.remove('live');
   if(S.over){el.innerHTML='<b>MATCH OVER</b>';return;}
   if(S.phase==='wait'){el.innerHTML='<b>LOCKED</b> — 相手の予約を待っています…';return;}
   if(S.phase!=='plan'){el.innerHTML='<b>EXECUTE</b> — 両者の行動を同時解決中…';return;}
-  const tap=UI.touch?(UI.sel?'<b>再タップで確定</b>':'タップで照準'):'クリックで確定';
+  const tap=UI.touch?'タップで予約':'クリックで予約';
   const u=S.units[0];
   if(!UI.mode&&UI.plan.length&&!decoyMode()&&!UI.hack){
     const n=budget(u,simAct()).ap;
     if(S.zone&&fieldDanger(simAct())){
       el.innerHTML='<b>⚠ 危険な終了位置</b>　'+fieldLabel()+'　残り '+n+' BIT';return;
     }
-    el.innerHTML='<b>'+UI.plan.length+'手</b> 予約済み · 残り <span class="n bit">'+n+' BIT</span>　'+(n?'手を押すと以降を取り消し':'EXECUTE で実行');return;
+    el.innerHTML='<b>'+UI.plan.length+'手</b> 予約済み · 残り <span class="n bit">'+n+' BIT</span>　'+(n?'手を押すと以降を取り消し':'「予約を実行」を押す');return;
   }
   if(S.zone&&!UI.mode&&!UI.hack&&!decoyMode()&&!UI.replay){
     const active=simAct(),id=S.zone;
@@ -4495,7 +4429,8 @@ function setHint(){
     el.innerHTML='<span class="turnRecap"><b>TURN '+pad2(turn)+'</b><span>与ダメージ <strong>'+dealt+'</strong></span><span>被ダメージ <strong>'+taken+'</strong></span></span>';
     return;
   }
-  if(!UI.mode){el.innerHTML=UI.hack?'<b style="color:var(--g)">SYSTEM HACK</b> — 相手の予約が丸見え。組み直して <b>EXECUTE ▶▶</b>':decoyMode()?(UI.actor==='d'?'<b style="color:#c77dff">分身を操作中</b> — 予約した行動は分身が行う（BIT各自-2）。<b>★</b>で本体に戻る':'<b style="color:#c77dff">MIRAGE</b> — <b>★</b>で本体／分身を切り替えて、それぞれ行動を予約 → <b>EXECUTE ▶▶</b>'):'移動先を選ぶ → 武器で照準 → <b>EXECUTE</b>';return;}
+  if(!UI.mode&&!UI.hack&&!decoyMode()){el.innerHTML=Cockpit.quickHint();return;}
+  if(!UI.mode){el.innerHTML=UI.hack?'<b style="color:var(--g)">SYSTEM HACK</b> — 相手の予約が丸見え。組み直して <b>予約を実行</b>':decoyMode()?(UI.actor==='d'?'<b style="color:#c77dff">分身を操作中</b> — 予約した行動は分身が行う（BIT各自-2）。<b>★</b>で本体に戻る':'<b style="color:#c77dff">MIRAGE</b> — <b>★</b>で本体／分身を切り替えて、それぞれ行動を予約 → <b>EXECUTE ▶▶</b>'):'移動先を選ぶ → 武器で照準 → <b>EXECUTE</b>';return;}
   if(UI.mode==='move'){
     const point=UI.sel||UI.hover,cell=point&&UI.cells.find(q=>q.x===point.x&&q.y===point.y);
     if(cell){
@@ -4504,7 +4439,7 @@ function setHint(){
       const warning=fieldDanger(cell)?' <span class="n op">'+fieldLabel()+'</span>':
         UI.threat&&threatNow().has(cell.x+','+cell.y)?' <span class="n op">危険</span>':'';
       const risk=seenAt(cell.x,cell.y,0)?' <b>敵が離れれば移動</b>':'';
-      el.innerHTML='<b>MOVE</b> '+cost+'マス · <span class="n bit">'+cost+' BIT</span>（残り '+left+'）'+risk+guard+warning+(UI.touch?' 再タップで確定':'');
+      el.innerHTML='<b>MOVE</b> '+cost+'マス · <span class="n bit">'+cost+' BIT</span>（残り '+left+'）'+risk+guard+warning;
       return;
     }
     el.innerHTML=(UI.actor==='d'&&decoyMode()?'<b style="color:#c77dff">分身</b> ':'')+'<b>MOVE</b>　あと<span class="n cell">'+budget(u,simAct()).mv+'マス</span>　移動先を選択（敵のマスも可）';return;}
@@ -4590,21 +4525,20 @@ function onBoardTap(c,touch){
   if(UI.replay)return;
   if(!S||S.phase!=='plan'||UI.busy||S.over)return;
   UI.touch=touch;
-  if(!UI.mode){
+  if(Arcade.training()&&!Arcade.permit(Arcade.lessonStep()[0],c))return;
+  const automatic=!UI.mode;
+  if(automatic){
     const sim=simAct();
     if(S.map[c.y][c.x]===2||sim.walls.has(c.y*N+c.x)||enemyCells().some(q=>q.x===c.x&&q.y===c.y)){enterMode('atk');if(!UI.mode)return;}
     else{
-      if(sim.fort){toast('MOVE で FORTIFY を解除');return;}
+      if(sim.fort){toast('ほかの行動 → 固定解除');return;}
       enterMode('move');
-      if(!UI.mode||c.x===sim.x&&c.y===sim.y)return;
+      if(!UI.mode)return;if(c.x===sim.x&&c.y===sim.y){exitMode();return;}
     }
   }
   if(!Arcade.permit(UI.mode,c))return;
   const ok=UI.cells.some(q=>q.x===c.x&&q.y===c.y);
-  if(!ok){UI.sel=null;setHint();toast(UI.mode==='atk'&&seenAt(c.x,c.y,0)?'射程外。移動は MOVE から':'範囲外');return;}
-  if(touch&&!(UI.sel&&UI.sel.x===c.x&&UI.sel.y===c.y)){
-    UI.sel=c;sound('select');setHint();return;
-  }
+  if(!ok){const attack=UI.mode==='atk';if(automatic)exitMode();UI.sel=null;setHint();toast(attack&&seenAt(c.x,c.y,0)?'射程外。ほかの行動 → 移動':'範囲外');return;}
   commitCell(c);
 }
 function trimPlan(i){
@@ -4639,10 +4573,11 @@ function matchTimeout(fn,ms){
   return setTimeout(()=>{if(S===match)fn();},ms);
 }
 function resetBattleUI(){
+  Cockpit.reset();
   Arcade.battle();
   UI.execPlan=null;UI.stepIdx=-1;UI.recap=null;
   Object.assign(UI,{plan:[],mode:null,cells:[],sel:null,hover:null,actor:'b',hack:null,deadline:0,pausedMs:null,clockSec:TURN_SEC,_thrKey:null});
-  $('game').scrollTop=0;$('hud').classList.remove('detail');for(const b of document.querySelectorAll('.hpmore'))b.setAttribute('aria-expanded','false');$('toast').classList.remove('show');
+  $('game').scrollTop=0;$('toast').classList.remove('show');
   clearTimeout(UI._ci);$('cutin').className='';
 }
 function planClock(sec=TURN_SEC){
@@ -4658,6 +4593,7 @@ function syncPause(){
   refreshClock();
 }
 function hideDialogs(){
+  Cockpit.closeLog();
   BattleGuide.close();
   $('help').classList.remove('show');$('battleMenu').classList.remove('show');syncPause();
 }
@@ -4759,6 +4695,7 @@ async function resolveTurn(plans){
       banner('TURN '+pad2(S.turn),'PLANNING PHASE','#00f0ff',950);log('── TURN '+pad2(S.turn)+' PLAN ──','sys');await sleep(380);}
     else if(y.k==='turnStart'){if(y.det)await settle(650);if(!active())return;syncVisualPositions();refreshHUD();}
     if(!active())return;
+    if(!NET.on&&$('journal').open){await Cockpit.resume();if(!active())return;}
     V.cursor=now();r=gen.next();
   }
   UI.recap={turn:prev.turn,dealt:S.stats[0].dealt-prev.dealt,taken:S.stats[0].taken-prev.taken};
@@ -4839,7 +4776,7 @@ function renderPresets(){
 /* ── replays: seed + both players' plans. The engine is deterministic,
       so a whole match fits in a short URL. ── */
 let REC=null,LAST_REPLAY=null;
-function cfgRow(c){return [c.frame,c.weapon,c.skills.slice(0,2),String(c.name||''),String(c.mech||''),String(c.ult||''),String(c.tone||'')];}
+function cfgRow(c){return [c.frame,c.weapon,c.skills.slice(0,2),String(c.name||''),String(c.mech||''),String(c.ult||''),String(c.tone||''),validParts(c.parts)];}
 function recStart(seed,c0,c1,mirror){REC={v:REPLAY_VERSION,zone:S.zone,s:seed>>>0,m:mirror?1:0,c:[cfgRow(c0),cfgRow(c1)],t:[],d:Date.now(),on:NET.on?1:0};}
 function encAct(a){const c=a.type==='move'?[0,a.dx,a.dy]:a.type==='attack'?[1,a.rx,a.ry]:a.type==='ult'?[3,a.rx||0,a.ry||0]:a.type==='unfort'?[4]:[2,a.slot,a.rx||0,a.ry||0];if(a.d)c[0]+=10;return c;}
 function decAct(x,cfg){if(!Array.isArray(x)||!x.length||!x.every(v=>Number.isInteger(v)))return null;const t=x[0]%10,dk=x[0]>=10;if(x[0]<0||x[0]>14||x.length!==[3,3,4,3,1][t])return null;if(x.slice(1).some(v=>Math.abs(v)>=N))return null;
@@ -4888,7 +4825,7 @@ function validReplay(r){
 }
 function startReplay(r){
   if(!validReplay(r)){toast('リプレイを読み込めません');return;}
-  const cf=i=>({frame:r.c[i][0],weapon:r.c[i][1],skills:r.c[i][2].slice(),ult:r.c[i][5]||undefined,tone:validTone(r.c[i][6]),name:cleanName(r.c[i][3])||(i?'RIVAL':'PLAYER'),mech:cleanName(r.c[i][4]||'')});
+  const cf=i=>({frame:r.c[i][0],weapon:r.c[i][1],skills:r.c[i][2].slice(),ult:r.c[i][5]||undefined,tone:validTone(r.c[i][6]),parts:validParts(r.c[i][7]),name:cleanName(r.c[i][3])||(i?'RIVAL':'PLAYER'),mech:cleanName(r.c[i][4]||'')});
   const c0=cf(0),c1=cf(1);
   if(NET.on)netLeave(true);
   UI.replay={data:r,i:0,speed:2};SPEED=2;
@@ -5008,7 +4945,7 @@ async function netJoin(){
   peer.on('open',()=>{if(NET.peer!==peer)return;const conn=peer.connect('npx-'+code.toLowerCase(),{reliable:true});
     conn.on('open',()=>{if(NET.peer!==peer||NET.link){conn.close();return;}NET.link=linkPeer(conn);NET.link.attach();netSend({t:'hello',v:NET_V,name:NET.name,cfg:myCfg()});netStatus('接続しました… 準備中','ok');});});
 }
-function myCfg(){CFG=Supply.migrate(CFG);return {frame:CFG.frame,weapon:CFG.weapon,skills:CFG.skills.slice(),ult:CFG.ult,tone:toneOfFrame(CFG.frame),mech:myMech()};}
+function myCfg(){CFG=Supply.migrate(CFG);return {frame:CFG.frame,weapon:CFG.weapon,skills:CFG.skills.slice(),ult:CFG.ult,tone:toneOfFrame(CFG.frame),parts:Parts.saved(CFG.frame),mech:myMech()};}
 function pilotName(){let n=($('oName').value||'').trim().toUpperCase().replace(/[^A-Z0-9 _\-]/g,'').slice(0,12);if(!n)n='PILOT-'+roomCode().slice(0,3);try{localStorage.setItem('npx_name',n);}catch(e){}$('oName').value=n;return n;}
 function validCfg(c){return c&&typeof c.frame==='string'&&Object.hasOwn(FRAMES,c.frame)&&typeof c.weapon==='string'&&Object.hasOwn(WEAPONS,c.weapon)&&Array.isArray(c.skills)&&c.skills.length>=1&&c.skills.length<=2&&c.skills.every(k=>typeof k==='string'&&Object.hasOwn(SKILLS,k))&&new Set(c.skills).size===c.skills.length&&(!c.ult||(typeof c.ult==='string'&&Object.hasOwn(ULTS,c.ult)&&ULTS[c.ult].frame===c.frame));}
 function netSend(o){if(NET.link)NET.link.send(o);}
@@ -5040,7 +4977,7 @@ function netRecv(m){
       if(NET.on)return;
       if(m.v!==NET_V){netStatus('バージョンが違います','err');return;}
       if(!validCfg(m.cfg)){netStatus('相手の構成が不正です','err');return;}
-      NET.rcfg={frame:m.cfg.frame,weapon:m.cfg.weapon,tone:validTone(m.cfg.tone),skills:m.cfg.skills.slice(0,2),ult:m.cfg.ult||ULT_OF(m.cfg.frame)[0],mech:cleanName(m.cfg.mech||'')};NET.rname=String(m.name||'RIVAL').toUpperCase().replace(/[^A-Z0-9 _\-]/g,'').slice(0,12)||'RIVAL';
+      NET.rcfg={frame:m.cfg.frame,weapon:m.cfg.weapon,tone:validTone(m.cfg.tone),parts:validParts(m.cfg.parts),skills:m.cfg.skills.slice(0,2),ult:m.cfg.ult||ULT_OF(m.cfg.frame)[0],mech:cleanName(m.cfg.mech||'')};NET.rname=String(m.name||'RIVAL').toUpperCase().replace(/[^A-Z0-9 _\-]/g,'').slice(0,12)||'RIVAL';
       if(NET.role==='host')netSend({t:'hello',v:NET_V,name:NET.name,cfg:myCfg()});
       if(NET.role==='host'){const seed=(crypto.getRandomValues(new Uint32Array(1))[0])>>>0;netSend({t:'start',seed,tone:toneOfFrame(CFG.frame)});netBegin(seed);}
       break;
@@ -5060,7 +4997,7 @@ function netBegin(seed){
   $('online').classList.remove('show');hideDialogs();
   NET.on=true;NET.syncs={};NET.waitSince=0;NET.pumping=null;NET.dropped=false;NET.mine=null;NET.theirs={};NET.hackplans={};NET.hacked=null;UI.hack=null;NET.rematch={me:false,them:false};
   RIVAL={...NET.rcfg,skills:NET.rcfg.skills.slice(),name:NET.rname};
-  const c0={...CFG,tone:toneOfFrame(CFG.frame),skills:CFG.skills.slice(),name:NET.name,mech:myMech()},c1={...RIVAL,skills:RIVAL.skills.slice()};
+  const c0={...CFG,tone:toneOfFrame(CFG.frame),parts:Parts.saved(CFG.frame),skills:CFG.skills.slice(),name:NET.name,mech:myMech()},c1={...RIVAL,skills:RIVAL.skills.slice()};
   newMatch(seed,c0,c1,{mirror:NET.role==='guest'});recStart(seed,c0,c1,NET.role==='guest');
   resetBattleUI();UI.busy=false;
   $('setup').style.display='none';$('game').style.display='block';$('result').classList.remove('show');
@@ -5175,7 +5112,7 @@ function startBattle(spec={}){
   if(!RIVAL)newRival();
   const seed=spec.seed??(Math.random()*4294967296)>>>0;
   SPEED=store('fast')?2:1;
-  const c0=spec.pilot?{...spec.pilot,name:'YOU'}:{...CFG,tone:toneOfFrame(CFG.frame),skills:CFG.skills.slice(),name:'YOU',mech:myMech()},c1={...RIVAL,skills:RIVAL.skills.slice()};
+  const c0=spec.pilot?{parts:Parts.saved(spec.pilot.frame),...spec.pilot,name:'YOU'}:{...CFG,tone:toneOfFrame(CFG.frame),parts:Parts.saved(CFG.frame),skills:CFG.skills.slice(),name:'YOU',mech:myMech()},c1={...RIVAL,skills:RIVAL.skills.slice()};
   newMatch(seed,c0,c1,{zone:spec.zone});recStart(seed,c0,c1,false);
   resetBattleUI();UI.busy=false;
   $('setup').style.display='none';$('game').style.display='block';$('result').classList.remove('show');
@@ -5674,14 +5611,13 @@ function renderSetupPreview(t){
    ═════════════════════════════════════════════════════════════ */
 function cellFromEvent(e){const r=board.getBoundingClientRect();const sy=r.height/(BW+TOP);const x=Math.floor((e.clientX-r.left)/r.width*N),y=Math.floor((e.clientY-r.top-TOP*sy)/(BW*sy)*N);return inB(x,y)?{x,y}:null;}
 function submitPlan(){
-  if(UI.mode&&UI.sel&&UI.cells.some(c=>c.x===UI.sel.x&&c.y===UI.sel.y)){
-    toast(UI.touch?'同じマスを再タップして予約':'Space で予約、Esc で照準を解除');return;
-  }
+  if(UI.mode){toast('照準を選ぶか、選択をやめてから実行');return;}
   executeTurn();
 }
 function onKey(e){
   if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
+  if($('partsBay').open||$('journal').open)return;
   if(UI.screen==='teams'){Team.key(e,k);return;}
   if($('gearBook').open){
     if(['escape','i','arrowleft','arrowright'].includes(k)){
@@ -5703,6 +5639,7 @@ function onKey(e){
     return;
   }
   if(e.target.matches('input,textarea,select,[contenteditable]'))return;
+  if(Cockpit.expanded()&&['enter',' '].includes(k)&&e.target.closest('#actionKeys button'))return;
   if(k==='enter'&&e.target.closest('button')&&(!S||UI.keyboardFocus))return;
   UI.keyboardFocus=k==='tab';
   if(e.repeat&&!k.startsWith('arrow')){if(k==='enter'||k===' ')e.preventDefault();return;}
@@ -5713,7 +5650,7 @@ function onKey(e){
   }
   if(k==='i'){e.preventDefault();BattleGuide.open(0);return;}
   if(UI.replay){if(k==='escape')$('rbExit').click();return;}
-  if(k==='escape'){if(UI.mode)exitMode();else $('bQuit').click();return;}
+  if(k==='escape'){if(Cockpit.expanded())Cockpit.expand(false);else if(UI.mode)exitMode();else $('bQuit').click();return;}
   if(!S||S.phase!=='plan'||UI.busy||S.over)return;
   const mode={u:'ult',m:'move',a:'atk',1:'sk0',2:'sk1'}[k];
   const dir={arrowright:[1,0],arrowleft:[-1,0],arrowdown:[0,1],arrowup:[0,-1]}[k];
@@ -5749,28 +5686,23 @@ function wire(){
   board.addEventListener('contextmenu',e=>{e.preventDefault();if(UI.mode)exitMode();});
   $('chips').onclick=e=>{const chip=e.target.closest('button[data-step]');if(chip)trimPlan(+chip.dataset.step);};
   board.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();const c=cellFromEvent(e);if(c)onBoardTap(c,e.pointerType!=='mouse');});
-  for(const [id,mode] of Object.entries({bAtk:'atk',bSk0:'sk0',bSk1:'sk1',bUlt:'ult'})){
-    $(id).onpointerenter=e=>{if(e.pointerType==='mouse'&&S?.phase==='plan')showIntel(mode);};
-    $(id).onpointerleave=()=>showIntel();
-  }
   $('bMove').onclick=()=>enterMode('move');$('bAtk').onclick=()=>enterMode('atk');
   $('bSk0').onclick=()=>enterMode('sk0');$('bSk1').onclick=()=>enterMode('sk1');$('bUlt').onclick=()=>enterMode('ult');
   /* open-only information: folds remember their state per viewer */
   const prefs=store('folds')||{};const savePrefs=()=>store('folds',prefs);
-  const DEF={legend:true,log:window.innerWidth<600,keys:true};
+  const DEF={legend:true};
   document.querySelectorAll('.sect[data-fold]').forEach(sec=>{const k=sec.dataset.fold,h=sec.querySelector('h3.fold'),fi=h.querySelector('.fi');
     const set=f=>{sec.classList.toggle('folded',f);fi.textContent=f?'▸':'▾';};set(prefs[k]??DEF[k]);
     h.onclick=()=>{const f=!sec.classList.contains('folded');set(f);prefs[k]=f;savePrefs();};});
   document.querySelectorAll('.dtg').forEach(b=>{const el=$(b.dataset.for),k='desc_'+b.dataset.for;
     const set=on=>{el.classList.toggle('showdesc',on);b.textContent=on?'説明を隠す ▴':'説明を表示 ▾';};set(!!prefs[k]);
     b.onclick=e=>{e.stopPropagation();const on=!el.classList.contains('showdesc');set(on);prefs[k]=on;savePrefs();};});
-  const foldPanel=(panel,head,k)=>{const fi=head.querySelector('.fi');const set=f=>{panel.classList.toggle('folded',f);fi.textContent=f?'▸':'▾';if(!f&&$('log'))$('log').scrollTop=$('log').scrollHeight;};
-    set(prefs[k]??DEF[k]);head.onclick=()=>{const f=!panel.classList.contains('folded');set(f);prefs[k]=f;savePrefs();};};
-  foldPanel($('logPanel'),$('logHead'),'log');foldPanel($('keysPanel'),$('keysHead'),'keys');
   BattleGuide.wire();
+  Cockpit.wire();Parts.wire();
   wireLoadout();
-  UI.threat=store('threat')!==false;$('bThreat').classList.toggle('on',UI.threat);
-  $('bThreat').onclick=()=>{UI.threat=!UI.threat;if(!Arcade.training())store('threat',UI.threat);$('bThreat').classList.toggle('on',UI.threat);toast(UI.threat?'危険範囲を表示':'危険範囲を非表示');};
+  UI.threat=store('threat')===true;$('bThreat').classList.toggle('on',UI.threat);
+  $('bThreat').setAttribute('aria-pressed',String(UI.threat));
+  $('bThreat').onclick=()=>{UI.threat=!UI.threat;if(!Arcade.training())store('threat',UI.threat);$('bThreat').classList.toggle('on',UI.threat);$('bThreat').setAttribute('aria-pressed',String(UI.threat));toast(UI.threat?'危険範囲を表示':'危険範囲を非表示');};
   document.querySelectorAll('#cpuLvl button').forEach(b=>b.onclick=()=>{store('cpu',b.dataset.l);syncCpuLevel();});syncCpuLevel();
   setInterval(cpuTick,250);
   $('bUndo').onclick=undoAction;$('bReset').onclick=resetPlan;$('bExec').onclick=submitPlan;
@@ -5786,6 +5718,7 @@ function wire(){
 let _lastT=now();
 function frame(){
   const t=now();
+  if($('partsBay').open){Parts.animate(t);requestAnimationFrame(frame);return;}
   if(UI.screen!=='game'&&UI.screen!=='setup'){requestAnimationFrame(frame);return;}
   if(UI.screen==='setup'&&t-_lastT<1000/30){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(t-_lastT)/1000);_lastT=t;

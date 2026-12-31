@@ -27,6 +27,7 @@ def setup(page,url,errors,bundle=False):
     if bundle:
         html=run_path(str(Path(__file__).resolve().parents[1]/'tools'/'standalone.py'))['bundle']()
         page.route('**/*',lambda r:r.fulfill(body=html,content_type='text/html; charset=utf-8') if r.request.url==url else r.abort())
+    page.add_init_script("localStorage.setItem('npx_parts',JSON.stringify({ENGINEER:888}))")
     page.goto(url)
     page.locator('#teamBtn').click()
     assert page.evaluate('$("teams").scrollWidth===innerWidth')
@@ -51,7 +52,7 @@ def solo(page):
     click(page,'close')
     click(page,'go')
     phase(page,1)
-    assert page.evaluate('S.units[2].frame==="ENGINEER"')
+    assert page.evaluate('S.units[2].frame==="ENGINEER" && S.units[2].parts===888')
     assert page.evaluate('$("teams").scrollWidth===innerWidth')
     click(page,'act:move')
     tile(page,0,6)

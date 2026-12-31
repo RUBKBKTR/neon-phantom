@@ -15,11 +15,11 @@ def uri(asset):
 
 def bundle():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    for name in ('arcade.css', 'battle.css', 'team.css'):
+    for name in ('arcade.css', 'battle.css', 'team.css','cockpit.css','parts.css'):
         css = (ROOT / name).read_text(encoding="utf-8")
         css = re.sub(r"url\((assets/[^)]+)\)", lambda m: "url(" + uri(m[1]) + ")", css)
         html = html.replace(f'<link rel="stylesheet" href="{name}">', '<style>' + css + '</style>')
-    for name in ('supply.js','attributes.js','systems.js','arcade.js','presentation.js','team-room.js','team.js'):
+    for name in ('supply.js','attributes.js','systems.js','arcade.js','presentation.js','team-room.js','team.js','cockpit.js','parts.js'):
         js = (ROOT / name).read_text(encoding="utf-8")
         html = html.replace(f'<script src="{name}"></script>', '<script>' + js + '</script>')
     html = html.replace('<link rel="preload" as="image" href="assets/skyline.png">', '')

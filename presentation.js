@@ -18,13 +18,14 @@ const Presentation=(()=>{
       return;
     }
     const alt=side===1&&S.units[0].frame===u.frame&&(S.units[0].tone||'')===(u.tone||'');
-    const img=artVariant(rec,alt?'alt':validTone(u.tone)?'t:'+u.tone:'n');
+    const gear=Parts.compose(u.frame,rec,u.parts,{port:true});
+    const img=artVariant(gear,alt?'alt':validTone(u.tone)?'t:'+u.tone:'n');
     const [x,y,width,facing]=focus[u.frame],zoom=w/width;
     g.save();
     g.imageSmoothingEnabled=false;
     g.translate(w*(.5+.065*dir),h*.49);
     g.scale(zoom*facing*dir,zoom);
-    g.drawImage(img,-x,-y);
+    g.drawImage(img,-x-(gear.pad||0),-y-(gear.pad||0));
     g.restore();
   }
   function dismiss(){
@@ -367,13 +368,7 @@ const BattleGuide=(()=>{
   }
   function wire(){
     document.querySelectorAll('#hud .hp').forEach((el,i)=>{
-      el.addEventListener('click',e=>{
-        if(e.target.closest('.hpmore')){
-          const expanded=$('hud').classList.toggle('detail');
-          for(const b of document.querySelectorAll('.hpmore'))b.setAttribute('aria-expanded',expanded);
-          refreshHUD();layout();
-        }else open(i);
-      });
+      el.addEventListener('click',()=>open(i));
     });
     const book=$('gearBook');
     for(const b of book.querySelectorAll('[data-side]'))b.onclick=()=>open(Number(b.dataset.side));

@@ -97,13 +97,13 @@ def arcade(page):
     page.locator('#audioBtn').click()
     page.locator('#lessonBtn').click()
     assert page.evaluate("SPEED===2 && !UI.deadline && !REC && !Arcade.music")
-    page.locator('#bExec').click()
+    assert not page.locator('#bExec').is_visible()
+    assert page.locator('#touchGuide').is_visible()
+    page.mouse.click(*cell(page,0,0))
     assert page.evaluate("S.phase==='plan' && !UI.plan.length")
     page.evaluate("SPEED=12")
     def target(x,y):
         if page.evaluate('navigator.maxTouchPoints'):
-            page.touchscreen.tap(*cell(page,x,y))
-            assert page.evaluate("!!UI.sel")
             page.touchscreen.tap(*cell(page,x,y))
         else:
             page.mouse.click(*cell(page,x,y))
@@ -223,6 +223,7 @@ def check_starters(page):
     starters.nth(3).click()
     page.locator('#bStart').click()
     page.evaluate("SPEED=20;aiPlan=()=>[];S.map.forEach(row=>row.fill(0));refreshAll()")
+    page.locator('#moreActions').click()
     page.locator('#bSk0').click()
     page.mouse.click(*cell(page,1,6))
     page.locator('#bExec').click()
@@ -315,15 +316,12 @@ def predict_move(page):
         point=cell(page,x,6)
         if touch:
             page.touchscreen.tap(*point)
-            assert page.evaluate("!!UI.sel")
-            if page.evaluate("UI.mode!=='atk'"):
-                assert '敵が離れれば移動' in page.locator('#hint').inner_text()
-            page.touchscreen.tap(*point)
         else:
             page.mouse.click(*point)
     target(1)
     assert page.evaluate("UI.plan[0]?.type==='attack'")
     page.locator('#bUndo').click()
+    page.locator('#moreActions').click()
     page.locator('#bMove').click()
     target(1)
     assert page.evaluate("UI.plan.length===1 && UI.plan[0].type==='move' && simAct().x===1")
@@ -336,6 +334,7 @@ def predict_move(page):
     page.locator('#bExec').click()
     page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
     assert page.evaluate("S.units[0].x===1 && S.units[1].x===2")
+    page.locator('#moreActions').click()
     page.locator('#bSk0').click()
     target(2)
     assert page.evaluate("UI.plan[0]?.key==='BLINK'")
@@ -356,10 +355,9 @@ def walls(page):
     def aim():
         if page.evaluate("navigator.maxTouchPoints"):
             page.touchscreen.tap(*cell(page,1,6))
-            assert page.evaluate("UI.sel?.x===1 && UI.sel?.y===6")
-            page.touchscreen.tap(*cell(page,1,6))
         else:
             page.mouse.click(*cell(page,1,6))
+    page.locator('#moreActions').click()
     page.locator('#bSk1').click()
     aim()
     assert page.evaluate("UI.plan[0]?.key==='WALL_GEN'")
@@ -443,25 +441,25 @@ def attributes(page):
     page.evaluate("""RIVAL={...CFG,weapon:'QUAKE',name:'TEST'}; startBattle(); SPEED=15;
         S.map.forEach(r=>r.fill(0)); Object.assign(S.units[1],{x:3,y:6});
         syncVisualPositions(); refreshAll(); aiPlan=()=>[{type:'attack',rx:-3,ry:0}];""")
-    page.locator('#hud .p0 .hpmore').click()
-    rival=page.locator('#h1eq').text_content()
-    assert '遠隔・波動・衝撃' in rival and 'AEGIS' not in rival, rival
+    page.locator('#h1hp').click()
+    rival=page.locator('#gearRows').inner_text()
+    assert all(attr in rival for attr in ['遠隔','波動','衝撃']) and page.locator('#gearRows .secret').count()==3, rival
+    page.keyboard.press('Escape')
     page.locator('#bExec').click()
     page.wait_for_function("S.turn===2 && S.phase==='plan' && !UI.busy")
     assert page.evaluate("S.stats[0].taken===31")
     assert 'RESIST' not in page.locator('#log').text_content()
+    page.locator('#moreActions').click()
     page.locator('#bSk0').click()
     page.locator('#bExec').click()
     page.wait_for_function("S.turn===3 && S.phase==='plan' && !UI.busy")
     assert page.evaluate("S.stats[0].taken===31+21")
-    assert page.locator('#hud .hudTraits').count()==2
     for w,h in [(320,568),(568,320),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.evaluate("layout()")
-        assert page.evaluate("""[...document.querySelectorAll('#hud .hudTraits')].every(el=>{
+        assert page.evaluate("""[...document.querySelectorAll('#hud .hpbar')].every(el=>{
             const rect=el.getBoundingClientRect();
-            return rect.height>0 && rect.bottom<=$('hud').getBoundingClientRect().bottom &&
-                rect.bottom<=$('logPanel').getBoundingClientRect().top;
+            return rect.height>0 && rect.bottom<=$('hud').getBoundingClientRect().bottom;
         })"""),(w,h)
         assert page.locator('#bExec').bounding_box()['y']<h
     page.close()
@@ -474,6 +472,7 @@ def inspect_gear(page):
       startBattle({seed:81,pilot:{frame:'ENGINEER',weapon:'GLINT',skills:['GROUND','BOOST'],ult:'ORBITAL_STRIKE'}});
       SPEED=20; aiPlan=()=>[{type:'skill',slot:0,key:'CHIME',rx:0,ry:0}];
       S.map.forEach(row=>row.fill(0));refreshAll()""")
+    page.locator('#moreActions').click()
     page.locator('#bSk1').click()
     before=page.evaluate("JSON.stringify([UI.plan,stateHash()])")
     page.locator('#h0hp').click()
@@ -602,27 +601,92 @@ def cpu(page):
     print('CPU, loadout, controls, timeout, replay exit passed')
 
 
+def exterior(page):
+    page.locator('#partsBtn').tap()
+    preview="document.getElementById('partsMech').toDataURL()"
+    slots=page.locator('#partsSlots button')
+    choices=page.locator('#partsOptions button')
+    assert slots.count()==5 and choices.count()==4
+    base=page.evaluate(preview)
+    for i in range(5):
+        slots.nth(i).tap()
+        images=set()
+        for j in range(4):
+            choices.nth(j).tap()
+            images.add(page.evaluate(preview))
+        assert len(images)==4, i
+    for i in [1,2,3,4,0]:
+        page.locator('#partsViews button').nth(i).tap()
+        assert page.evaluate(preview)!=base
+    page.locator('#partsSave').tap()
+    assert page.evaluate("Parts.saved('ASSAULT')===1023 && !Parts.saved('HEAVY')")
+    page.reload()
+    page.locator('#freeBtn').tap()
+    page.locator('#partsBtn').tap()
+    assert page.locator('#partsSlots .modified').count()==5
+    page.locator('#partsReset').tap()
+    assert page.evaluate(preview)==base
+    page.locator('#partsExit').tap()
+    assert page.evaluate("Parts.saved('ASSAULT')===1023")
+    page.locator('#bStart').tap()
+    assert page.evaluate("""()=>{
+      const u=S.units[0],hash=stateHash();
+      if(u.parts!==1023||REC.c[0][7]!==1023)return false;
+      u.parts=0;
+      if(hash!==stateHash())return false;
+      u.parts=1023;
+      return !validParts(-1)&&!validParts(1024)&&!validParts('4')&&
+        Object.keys(FRAMES).every(frame=>['front','back','left','right'].every(dir=>
+          ['idle','atk','walk','walk2','skill'].every(state=>{
+            const opt={dir,state},raw=artRec(frame,opt),gear=Parts.compose(frame,raw,1023,opt);
+            return gear!==raw&&gear.ax===raw.ax+gear.pad&&gear.ay===raw.ay+gear.pad&&
+              gear===Parts.compose(frame,raw,1023,opt)&&Parts.compose(frame,raw,0,opt)===raw;
+          })));
+    }""")
+    # An old recording has no cosmetic field, even if the frame has a custom look today.
+    for old,expected in [(False,1023),(True,0)]:
+        page.evaluate('''old=>{
+            const config=old?REC.c.map(c=>c.slice(0,7)):REC.c;
+            startReplay({...REC,c:config,t:[[[[0,1,0]],[]]]});
+        }''',old)
+        assert page.evaluate("UI.replay && S.units[0].parts")==expected
+        page.locator('#rbExit').tap()
+    page.close()
+    print('Cosmetics, per-frame save, cancel, load, battle sprites and unchanged simulation passed')
+
+
 def touch(page):
     page.locator('#bStart').tap()
     page.touchscreen.tap(*cell(page,1,6))
-    assert page.evaluate("UI.sel.x===1 && !UI.plan.length")
-    page.locator('#bExec').tap()
-    assert page.evaluate("UI.sel && S.phase==='plan' && !UI.plan.length")
-    page.touchscreen.tap(*cell(page,1,6))
-    assert page.evaluate("UI.plan.length===1")
+    assert page.evaluate("UI.plan.length===1 && UI.plan[0].type==='move'")
     page.locator('#bUndo').tap()
+    page.locator('#moreActions').tap()
+    page.locator('#bAtk').tap()
+    assert page.evaluate("UI.mode==='atk' && !UI.plan.length")
+    page.locator('#moreActions').tap()
+    assert page.evaluate("!UI.mode && !UI.plan.length")
+    page.locator('#moreActions').tap()
     page.locator('#bAtk').tap()
     page.touchscreen.tap(*cell(page,1,6))
-    assert page.evaluate("UI.sel.x===1 && !UI.plan.length")
-    page.touchscreen.tap(*cell(page,1,6))
     assert page.evaluate("UI.plan[0].type==='attack'")
+    page.locator('#journalBtn').tap()
+    assert page.locator('#journal').is_visible() and page.evaluate("UI.pausedMs!==null")
+    page.locator('#logClose').tap()
+    assert page.evaluate("UI.pausedMs===null && UI.plan.length===1")
     for w,h in [(320,568),(360,640),(390,844),(568,320),(667,375),(844,390),(1024,680),(1280,800)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.evaluate("layout()")
-        for selector in ['#board','#bExec','#bMove','#bQuit','#hud']:
+        for selector in ['#board','#bExec','#moreActions','#bQuit','#hud']:
             rect = page.locator(selector).bounding_box()
             assert rect['x'] >= -1 and rect['x']+rect['width'] <= w+1, (w,h,selector,rect)
             assert rect['y'] >= -1 and rect['y']+rect['height'] <= h+1, (w,h,selector,rect)
+        board=page.locator('#board').bounding_box()
+        page.locator('#moreActions').tap()
+        assert page.locator('#board').bounding_box()==board
+        assert not page.locator('dialog[open]').count()
+        assert page.locator('#actionKeys button:visible svg').count()==6
+        page.locator('#closeActions').tap()
+        assert not page.locator('#actionKeys').is_visible()
     page.close()
     print('Touch targeting, layout passed')
 
@@ -678,6 +742,9 @@ def presentation(page):
 
 def online(host, guest):
     host.locator('#cFrames [data-k="ENGINEER"]').click()
+    host.locator('#partsBtn').click()
+    host.locator('#partsOptions button').nth(2).click()
+    host.locator('#partsSave').click()
     for page in (host,guest):
         page.locator('#bOnline').click()
         page.locator('#oLocal').check()
@@ -687,6 +754,7 @@ def online(host, guest):
     for page in (host,guest):
         page.wait_for_function('NET.on && S.turn===1')
         page.evaluate('SPEED=10')
+    assert host.evaluate('S.units[0].parts')==guest.evaluate('S.units[1].parts')==2
     assert host.evaluate("NET.deadline>Date.now()")
     deadline=host.evaluate("NET.deadline")
     host.locator('#h1hp').click()
@@ -707,6 +775,7 @@ def online(host, guest):
     assert '与ダメージ' in host.locator('#hint').text_content()
     for page in (host,guest):
         page.evaluate("S.units[S.hostSide].gauge=100;refreshAll()")
+    host.locator('#moreActions').click()
     host.locator('#bUlt').click()
     guest.locator('#bExec').click()
     host.locator('#bExec').click()
@@ -740,6 +809,12 @@ if __name__ == '__main__':
             if hangar: page.locator('#freeBtn').click()
             return page
 
+        exterior(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
+        cpu(load(browser.new_context()))
+        touch(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
+        tabs=browser.new_context()
+        online(load(tabs),load(tabs))
+        tabs.close()
         presentation(load(browser.new_context()))
         inspect_gear(load(browser.new_context()))
         attributes(load(browser.new_context()))
@@ -752,11 +827,6 @@ if __name__ == '__main__':
         arcade(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True),False))
         arcade(load(browser.new_context(),False))
         check_starters(load(browser.new_context(viewport=dict(width=360,height=740),is_mobile=True,has_touch=True)))
-        cpu(load(browser.new_context()))
-        touch(load(browser.new_context(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)))
-        tabs=browser.new_context()
-        online(load(tabs),load(tabs))
-        tabs.close()
         standalone(load(browser.new_context(),False,True))
         standalone(load(browser.new_context(),False,True),12)
         browser.close()

@@ -113,7 +113,7 @@ const Arcade=(()=>{
     const g=cv.getContext('2d'),w=cv.width,h=cv.height;
     g.clearRect(0,0,w,h);
     if(id==='pilotPic')drawMechFit(g,frame,null,PAL[0][frame],-27,6,150,154,1,1000,{tone,noGlow:true});
-    else drawMechFit(g,frame,null,PAL[0][frame],0,0,w,h,flip,1000,{tone,noGlow:true});
+    else drawMechFit(g,frame,null,PAL[0][frame],0,0,w,h,flip,1000,{tone,noGlow:true,parts:id==='boss'?0:Parts.saved(frame)});
   }
   function pilot(){
     const p=progress();
@@ -256,8 +256,9 @@ const Arcade=(()=>{
     if(UI.replay||NET.on)mode=null;
     screen('game');
     $('game').classList.toggle('lesson',training());
-    UI.threat=training()?false:store('threat')!==false;
+    UI.threat=!training()&&store('threat')===true;
     $('bThreat').classList.toggle('on',UI.threat);
+    $('bThreat').setAttribute('aria-pressed',String(UI.threat));
     $('game').classList.toggle('story',story());
     if(training()){
       S.map.forEach(row=>row.fill(0));
@@ -298,32 +299,17 @@ const Arcade=(()=>{
       const pos=simPlanFor(0,UI.plan);
       if(pos.x<3)return ['move',3,3,'黄色のマスへ移動を予約。1マスで1 BIT消費。'];
       if(!UI.plan.some(a=>a.type==='attack'))return ['atk',4,3,'赤い敵を選んで、BLADEで攻撃を予約しよう。'];
-      return ['exec',null,null,'EXECUTEで実行。両者の予約が1手ずつ同時に進む。'];
+      return ['exec',null,null,'下の黄色いボタンで、両者の予約を同時に実行しよう。'];
     }
     if(!UI.plan.length)return ['sk0',null,null,'敵が撃ってくる。SHIELDを先に予約して防ごう。'];
     if(UI.plan.length<3)return ['atk',4,3,UI.plan.length===1?'残り'+budget(S.units[0],simAct()).ap+' BIT。敵を選んでBLADEを予約しよう。':'もう一度、敵にBLADEを予約。連続攻撃ができる。'];
-    return ['exec',null,null,'EXECUTEで決着。残ったBITは次のターンに持ち越せない。'];
+    return ['exec',null,null,'下の黄色いボタンで決着。残ったBITは次のターンに持ち越せない。'];
   }
   function guide(){
-    for(const el of document.querySelectorAll('.coach'))el.classList.remove('coach');
     if(!training()||!S||S.phase!=='plan'||S.over)return false;
-    if($('hint').classList.contains('live'))$('hint').classList.remove('live');
-    const [action,x,y,hint]=lessonStep();
-    const id={move:'bMove',atk:'bAtk',sk0:'bSk0',exec:'bExec'}[action];
-    $(id).classList.add('coach');
-    const again=UI.touch&&UI.sel?.x===x&&UI.sel?.y===y;
-    $('hint').innerHTML='<b>訓練 '+S.turn+'/2</b>　'+(again?'同じマスをもう一度タップして予約しよう。':hint);
+    $('hint').classList.remove('live');
+    $('hint').textContent=lessonStep()[3];
     return true;
-  }
-  function guideCell(g,t){
-    if(!training()||S.phase!=='plan')return;
-    const [,x,y]=lessonStep();if(x===null)return;
-    const pulse=reduced?0:Math.sin(t*.006);
-    g.save();g.translate(x*C,y*C);g.strokeStyle='#ffeb56';g.lineWidth=Math.max(2,C*.045);
-    g.fillStyle='rgba(255,224,60,'+(.12+pulse*.05)+')';g.fillRect(1,1,C-2,C-2);
-    g.strokeRect(2,2,C-4,C-4);g.fillStyle='#fff976';
-    g.translate(.5*C,-.25*C+pulse*3);
-    g.beginPath();g.moveTo(-C*.15,0);g.lineTo(C*.15,0);g.lineTo(0,C*.16);g.fill();g.restore();
   }
   function permit(action,c){
     if(!training())return true;
@@ -603,7 +589,7 @@ const Arcade=(()=>{
     if(/^#room=/i.test(location.hash))hangar();else home();
     window.addEventListener('load',()=>{pilot();if(UI.screen==='missions')campaign(selected);});
   }
-  return {boot,refreshBrief:()=>campaign(selected),training,story,battle,guide,guideCell,permit,retry,missionInfo,record,result,leave,key,syncAudio,
+  return {boot,refreshBrief:()=>campaign(selected),training,story,battle,lessonStep,guide,permit,retry,missionInfo,record,result,leave,key,syncAudio,
     get music(){return music;},get reduced(){return reduced;},get refitting(){return refitting;},
     get level(){return activeStage()?.level;},
     get header(){return training()?'TRAINING':story()&&S?.zone===6&&S.awake?'PHANTOM II':story()&&S?.zone===12&&S.awake?'BEACON II':story()?'STAGE '+pad2(mode+1)+' / '+activeStage().name:'';},

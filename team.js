@@ -46,8 +46,8 @@ const Team=(()=>{
     '<h2>'+heading+' <small>'+sub+'</small></h2>'+actions+btn('rules','遊び方','sqSoft')+'</header>';
   const panel=html=>'<div class="sqPage">'+html+'</div><dialog id="sqDialog"></dialog>';
   const copies=()=>labels.map(()=>[]);
-  const cfgOf=c=>({frame:c.frame,weapon:c.weapon,skills:c.skills.slice(),ult:c.ult||ULT_OF(c.frame)[0],tone:validTone(c.tone)});
-  const preset=i=>cfgOf({...STARTERS[i],tone:toneOfFrame(STARTERS[i].frame)});
+  const cfgOf=c=>({frame:c.frame,weapon:c.weapon,skills:c.skills.slice(),ult:c.ult||ULT_OF(c.frame)[0],parts:validParts(c.parts),tone:validTone(c.tone)});
+  const preset=i=>cfgOf({...STARTERS[i],parts:Parts.saved(STARTERS[i].frame),tone:toneOfFrame(STARTERS[i].frame)});
   let home,gear,mode,room,local,code,seat,members,ready,game,prior;
   const slots=()=>modes[mode].seats[seat];
   const myTeam=()=>slots()[0]%2;
@@ -60,7 +60,7 @@ const Team=(()=>{
     const saved=store('squad');
     const first=myCfg();
     gear=[first,preset(first.frame==='GHOST'?3:2)].map((c,i)=>
-      validCfg(saved?.[i])&&Supply.permitted(saved[i])?cfgOf(saved[i]):cfgOf(c));
+      validCfg(saved?.[i])&&Supply.permitted(saved[i])?cfgOf({...saved[i],parts:Parts.saved(saved[i].frame)}):cfgOf(c));
     mode='solo';local=false;code='';
     prior={ev,C,BW,SPEED};
     root().onclick=e=>{
@@ -92,14 +92,14 @@ const Team=(()=>{
     paintCards(d);
   }
   function portrait(c,i){
-    return '<canvas class="sqArt" width="224" height="224" data-frame="'+c.frame+'" data-team="'+(i%2)+'" data-tone="'+(c.tone||'')+'" aria-hidden="true"></canvas>';
+    return '<canvas class="sqArt" width="224" height="224" data-frame="'+c.frame+'" data-team="'+(i%2)+'" data-parts="'+validParts(c.parts)+'" data-tone="'+(c.tone||'')+'" aria-hidden="true"></canvas>';
   }
   function paintCards(el){
     for(const cv of el.querySelectorAll('.sqArt')){
       const {frame,team,tone}=cv.dataset;
       const g=cv.getContext('2d');
       g.clearRect(0,0,224,224);
-      drawMechFit(g,frame,null,PAL[team][frame],0,2,224,220,team==='0'?-1:1,0,{tone,noGlow:true});
+      drawMechFit(g,frame,null,PAL[team][frame],0,2,224,220,team==='0'?-1:1,0,{tone,noGlow:true,parts:+cv.dataset.parts});
     }
   }
   function info(c,skills=c.skills,ult=c.ult){
@@ -651,7 +651,7 @@ const Team=(()=>{
       if(i===g.active&&canAct()&&!!u.isDecoy===g.decoy)bracket(ctx,u.x,u.y,color,1,2);
       drawMech(ctx,u.frame,u.weapon,PAL[i%2][u.frame],x,y+C*.01,C*.68,i%2?-1:1,clock,{
         state:moving?'walk':m?.action&&p<1?'attack':'idle',dir:facingName(u.facing),
-        tone:(u.owner||u).tone,seed:i,alpha:twin?.65:1,stun:u.stunned
+        parts:(u.owner||u).parts,tone:(u.owner||u).tone,seed:i,alpha:twin?.65:1,stun:u.stunned
       });
       if(u.shield||u.fort||u.iron){
         ctx.strokeStyle=u.iron?'#ffe375':color;ctx.lineWidth=3;
